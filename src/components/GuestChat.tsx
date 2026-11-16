@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { Send, Sparkles, Hand, FileText, Paperclip, Smile, CalendarDays, CheckCheck } from "lucide-react";
+import { Send, Sparkles, Hand, FileText, Paperclip, Smile, CalendarDays, CheckCheck, Download, X } from "lucide-react";
 import { usePersona } from "../persona";
 
 export type MessageTemplate = { label: string; text: string };
 
-export type ChatMsg = { from: "guest" | "ai" | "staff"; text: string; time: string };
+export type ChatAttachment =
+  | { kind: "image"; src: string; name: string }
+  | { kind: "file"; name: string; size: string };
+export type ChatMsg = { from: "guest" | "ai" | "staff"; text: string; time: string; attachment?: ChatAttachment };
+
+/** one-line preview of a message for conversation lists */
+export const msgPreview = (m: ChatMsg) => m.text || (m.attachment?.kind === "image" ? "Photo" : m.attachment?.name ?? "");
 export type ChatMode = "auto" | "manual";
 
 /** WhatsApp-style conversation with an Auto (ALFON AI) / Manual (staff) reply toggle. */
@@ -45,11 +51,19 @@ export function GuestChat({
   const [editing, setEditing] = useState(false);
   const [tplOpen, setTplOpen] = useState(false);
   const [draft, setDraft] = useState("");
+  const [viewing, setViewing] = useState<{ src: string; name: string } | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [msgs.length, name, aiDraft !== undefined]);
+
+  useEffect(() => {
+    if (!viewing) return;
+    const close = (e: KeyboardEvent) => e.key === "Escape" && setViewing(null);
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [viewing]);
 
   useEffect(() => {
     if (!insert?.nonce) return;
@@ -79,6 +93,31 @@ export function GuestChat({
                     : "rounded-[20px_20px_20px_4px] border border-line bg-white shadow-[0_2px_8px_rgba(0,0,0,0.05)]"
                 }`}
               >
+                {m.attachment?.kind === "image" && (
+                  <button
+                    onClick={() => setViewing(m.attachment as { src: string; name: string })}
+                    aria-label={`View ${m.attachment.name}`}
+                    className="mb-2 block max-w-full overflow-hidden rounded-[14px]"
+                  >
+                    <img src={m.attachment.src} alt={m.attachment.name} className="block aspect-[4/3] w-[280px] max-w-full object-cover transition-opacity hover:opacity-90" />
+                  </button>
+                )}
+                {m.attachment?.kind === "file" && (
+                  <div className={`mb-2 flex min-w-[240px] items-center gap-3 rounded-xl border border-line p-3 ${mine ? "bg-white/70" : "bg-subtle"}`}>
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-500">
+                      <FileText className="h-5 w-5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-semibold text-ink">{m.attachment.name}</span>
+                      <span className="block text-[11px] text-ink-tertiary">
+                        {m.attachment.name.split(".").pop()?.toUpperCase()} · {m.attachment.size}
+                      </span>
+                    </span>
+                    <button aria-label={`Download ${m.attachment.name}`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-secondary hover:bg-white hover:text-ink">
+                      <Download className="h-4 w-4" />
+                    </button>
+                  </div>
+                )}
                 {m.text}
                 <div className="mt-1.5 flex items-center justify-end gap-1 text-[10px] text-ink-tertiary">
                   {m.time}
@@ -218,6 +257,21 @@ export function GuestChat({
           </button>
         </div>
       </div>
+
+      {viewing && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-ink/70 p-8" onMouseDown={(e) => e.target === e.currentTarget && setViewing(null)}>
+          <div role="dialog" aria-label={viewing.name} className="relative">
+            <img src={viewing.src} alt={viewing.name} className="max-h-[80vh] w-[min(80vw,900px)] rounded-2xl object-contain shadow-2xl" />
+            <div className="mt-3 flex items-center justify-between gap-4 text-[13px] text-white">
+              <span className="truncate">{viewing.name} · from {name}</span>
+              <button className="flex shrink-0 items-center gap-1.5 font-medium hover:underline"><Download className="h-4 w-4" /> Download</button>
+            </div>
+            <button onClick={() => setViewing(null)} aria-label="Close" className="absolute -right-3 -top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white text-ink shadow-lg hover:bg-subtle">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

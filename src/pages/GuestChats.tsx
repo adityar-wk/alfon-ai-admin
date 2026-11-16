@@ -5,7 +5,7 @@ import {
   FileText, ChevronRight, CalendarDays, X, AlertCircle,
 } from "lucide-react";
 import { Topbar } from "../components/Topbar";
-import { GuestChat, type ChatMsg, type ChatMode } from "../components/GuestChat";
+import { GuestChat, msgPreview, type ChatMsg, type ChatMode } from "../components/GuestChat";
 import { Flag } from "../components/Flag";
 import { SIDE_PANEL, SIDE_ROW, sideRowTone, SideSearch } from "../components/SidePanel";
 import { Modal, Field, Input, PhoneInput, Button } from "../components/ui";
@@ -187,7 +187,7 @@ export default function GuestChats() {
                         <span className="block truncate font-display text-[14px] font-semibold text-ink">{g.name}</span>
                         <span className="mt-0.5 block text-[12px] text-brand">Room {g.room}</span>
                         <span className="mt-1 flex items-center gap-2">
-                          <span className="min-w-0 flex-1 truncate text-[12px] text-ink-secondary">{lm ? lm.text : "No messages yet"}</span>
+                          <span className="min-w-0 flex-1 truncate text-[12px] text-ink-secondary">{lm ? msgPreview(lm) : "No messages yet"}</span>
                           {c && <span className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-medium ${c.cls}`}>{c.text}</span>}
                         </span>
                       </span>

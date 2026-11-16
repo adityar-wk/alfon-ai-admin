@@ -374,6 +374,10 @@ export function seedChat(g: Guest): ChatMsg[] {
       { from: "ai", text: "Wonderful. How many boxes would you need, and is there anything specific you would like included?", time: "10:12 PM" },
       { from: "guest", text: "For 3 please. Orange juice, black coffee and donuts.", time: "10:13 PM" },
       { from: "ai", text: "Noted — three breakfast boxes will be ready for your 7:00 AM departure.", time: "10:13 PM" },
+      { from: "guest", text: "Also, the bathroom tap keeps dripping and it's keeping us up. Here's a photo.", time: "10:20 PM", attachment: { kind: "image", src: "/chat/leaking-tap.svg", name: "IMG_4821.jpg" } },
+      { from: "ai", text: "Thank you for the photo, Ms. Davis, and sorry about the noise. I've logged it with Maintenance and an engineer will be at Room 1608 within 20 minutes.", time: "10:21 PM" },
+      { from: "guest", text: "And here's our e-ticket for tomorrow so the driver has the flight details.", time: "10:24 PM", attachment: { kind: "file", name: "BA0107_E-Ticket_Davis.pdf", size: "248 KB" } },
+      { from: "ai", text: "Received. BA 107 departs Heathrow at 10:15 AM. Your car is confirmed for 7:00 AM and I've shared the flight details with the driver.", time: "10:25 PM" },
     ];
   const first = g.name.split(" ")[0];
   const business = g.type === "Business";
