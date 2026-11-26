@@ -12,6 +12,7 @@ import { Modal, Field, Input, PhoneInput, Button } from "../components/ui";
 import { GUESTS as BASE_GUESTS, type Guest } from "../data/guests";
 import { buildProfile, seedChat } from "./GuestProfile";
 import { AI_DRAFTS, TASKS } from "../data/tasks";
+import { MESSAGE_TEMPLATES as TEMPLATES } from "../data/templates";
 import { sampleUnread } from "../linestaff/mobile";
 
 const CARD = "rounded-card border border-line/60 bg-white shadow-card";
@@ -27,14 +28,6 @@ const ORPHAN_ID = 1000;
 const hasComplaint = (name: string) => TASKS.some((t) => t.guest === name && t.tag === "Complaint" && t.status !== "Completed" && t.status !== "Void");
 const CHAT_FILTERS = ["All", "Active", "Resolved", "Pre-Arrival"] as const;
 const chatFilterOf = (status: string) => (status === "Checked Out" ? "Resolved" : status === "Arriving" ? "Pre-Arrival" : "Active");
-
-const TEMPLATES = [
-  { label: "Request confirmed", text: "Hi {name}, your request has been confirmed and our team is taking care of it. Let us know if there is anything else we can arrange." },
-  { label: "Room ready", text: "Hi {name}, your room is ready whenever you are. Please stop by the front desk if you need anything at all." },
-  { label: "Late check-out offer", text: "Hi {name}, we would be happy to offer a late check-out. Would you like us to arrange it for you?" },
-  { label: "Service recovery", text: "Hi {name}, we are sorry for the inconvenience. Our manager is looking into this right now and will update you shortly." },
-  { label: "Thank you", text: "Hi {name}, thank you for staying with us. We hope to welcome you back soon!" },
-];
 
 const clock = (mins: number) => `${Math.floor(mins / 60) % 12 || 12}:${String(mins % 60).padStart(2, "0")} ${mins < 720 ? "AM" : "PM"}`;
 

@@ -1,8 +1,9 @@
 import { Button } from "../components/ui";
 import { useEffect, useRef, useState } from "react";
-import { Sparkles, Pencil, Plus, X, ChevronLeft, User, BedDouble, UtensilsCrossed, Languages, Thermometer, AlarmClock, Wine, Phone, Mail, MessageSquare, ArrowUp, ClipboardList } from "lucide-react";
-import { Avatar, CARD_SHADOW, ICON_BTN, SlaCountdown } from "./mobile";
+import { Sparkles, Pencil, Plus, X, ChevronLeft, User, BedDouble, UtensilsCrossed, Languages, Thermometer, AlarmClock, Wine, Phone, Mail, MessageSquare, ArrowUp, ClipboardList, Paperclip, ChevronRight } from "lucide-react";
+import { Avatar, CARD_SHADOW, ICON_BTN, Sheet, SlaCountdown } from "./mobile";
 import { GUEST_PROFILES, PRE_ARRIVAL_GUESTS, CHECKED_OUT_GUESTS } from "./data";
+import { MESSAGE_TEMPLATES, fillTemplate } from "../data/templates";
 
 export const DetailRow = ({ icon: Icon, label, children }: { icon: React.ComponentType<{ className?: string }>; label: string; children: React.ReactNode }) => (
   <div className="flex items-center gap-3 py-3.5">
@@ -326,13 +327,20 @@ export function GuestChatScreen({
   name: string; room: string; roomType?: string; thread: ChatMsg[]; manual: boolean; onToggle: () => void; onSend: (text: string) => void; onBack: () => void; onProfile: () => void;
 }) {
   const [draft, setDraft] = useState("");
+  const [tplOpen, setTplOpen] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [thread.length, aiDraft !== undefined]);
   const send = () => { if (!manual || !draft.trim()) return; onSend(draft.trim()); setDraft(""); };
+  // picking a template drops it into the composer to edit, taking over from the AI if it was replying
+  const pickTemplate = (text: string) => {
+    setDraft(fillTemplate(text, name));
+    if (!manual) onToggle();
+    setTplOpen(false);
+  };
   const taskName = task?.title.split(" — ")[0];
   const avatarTone = task ? "bg-brand text-white" : complaint ? "bg-red-50 text-red-600" : "bg-subtle text-ink-secondary";
   return (
-    <div className="flex h-full flex-col bg-white">
+    <div className="relative flex h-full flex-col bg-white">
       <div className={`flex shrink-0 items-center gap-3 bg-white px-6 pb-3 pt-4 ${task ? "" : "border-b border-line"}`}>
         <button onClick={onBack} aria-label="Back" className={ICON_BTN}>
           <ChevronLeft className="h-6 w-6" />
@@ -401,6 +409,13 @@ export function GuestChatScreen({
         </button>
       </div>
       <div className="flex shrink-0 items-center gap-2 bg-white px-6 py-3">
+        <button
+          onClick={() => setTplOpen(true)}
+          aria-label="Message templates"
+          className="flex h-11 w-9 shrink-0 items-center justify-center rounded-full text-ink-secondary active:text-brand"
+        >
+          <Paperclip className="h-5 w-5" />
+        </button>
         <input
           value={draft}
           disabled={!manual}
@@ -418,6 +433,27 @@ export function GuestChatScreen({
           <ArrowUp className="h-5 w-5" strokeWidth={2.5} />
         </button>
       </div>
+
+      {tplOpen && (
+        <Sheet title="Templates" onClose={() => setTplOpen(false)}>
+          <p className="text-[13px] text-ink-secondary">Pick a message for {name.split(" ")[0]}. You can edit it before sending.</p>
+          <div className="mt-4 space-y-2.5">
+            {MESSAGE_TEMPLATES.map((t) => (
+              <button
+                key={t.label}
+                onClick={() => pickTemplate(t.text)}
+                className="flex w-full items-center gap-3 rounded-2xl border border-line px-4 py-3.5 text-left active:border-brand active:bg-brand-tint/40"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[14px] font-semibold text-ink">{t.label}</span>
+                  <span className="mt-0.5 line-clamp-2 block text-[12px] leading-snug text-ink-secondary">{fillTemplate(t.text, name)}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-ink-tertiary" />
+              </button>
+            ))}
+          </div>
+        </Sheet>
+      )}
     </div>
   );
 }
