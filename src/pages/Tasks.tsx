@@ -799,7 +799,7 @@ function ManagerTaskWindow({
   const [panel, setPanel] = useState<Panel>(null);
   const navigate = useNavigate();
   const [, force] = useState(0);
-  const { me: mgr } = usePersona();
+  const { me: mgr, persona } = usePersona();
   const [person, setPerson] = useState("");
   const [support, setSupport] = useState<string[]>(task.support ?? []);
   const [assignOpen, setAssignOpen] = useState(false);
@@ -821,6 +821,11 @@ function ManagerTaskWindow({
   }, [onClose]);
 
   const closed = task.status === "Completed" || task.status === "Void";
+  /**
+   * General Manager and Housekeeping Manager see Re-Open on a completed task. The button has no flow yet:
+   * who the task goes back to (the previous owner or the whole department) is still to be decided.
+   */
+  const canReopen = task.status === "Completed" && (persona === "gm" || persona === "mid");
   const help = pendingHelpFor(task.id);
   const guestId = GUESTS.find((g) => g.name === task.guest)?.id;
   const anyHelp = HELP_REQUESTS.find((h) => h.taskId === task.id);
@@ -1105,6 +1110,15 @@ function ManagerTaskWindow({
               <Textarea rows={2} autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Visible to managers only…" />
             </PanelBox>
           )}
+          {canReopen ? (
+            <button
+              type="button"
+              className="w-full rounded-lg bg-brand py-3 text-[14px] font-semibold text-white hover:bg-brand-hover"
+            >
+              Re-Open
+            </button>
+          ) : (
+          <>
           {task.owner || closed ? (
             <button
               onClick={() => {
@@ -1144,6 +1158,8 @@ function ManagerTaskWindow({
           >
             Void Task
           </button>
+          </>
+          )}
         </div>
       </aside>
 
