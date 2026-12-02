@@ -32,6 +32,7 @@ import SuperAdminMobile from "./pages/admin/SuperAdminMobile";
 import DeptTemplates from "./pages/admin/DeptTemplates";
 import DeptTemplateDetail from "./pages/admin/DeptTemplateDetail";
 import Login from "./pages/Login";
+import MySettings from "./pages/MySettings";
 
 export const router = createBrowserRouter([
   { path: "/login", element: <Login /> },
@@ -64,6 +65,7 @@ export const router = createBrowserRouter([
       { path: "/analytics", element: <Analytics /> },
       { path: "/reports", element: <Reports /> },
       { path: "/department", element: <DepartmentDashboard /> },
+      { path: "/my-settings", element: <MySettings /> },
       { path: "/line-staff", element: <LineStaff /> },
       { path: "/components", element: <ComponentDesign /> },
       { path: "/alt-prototype", element: <AltPrototype /> },

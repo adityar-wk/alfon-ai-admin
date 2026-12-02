@@ -42,14 +42,15 @@ export function ProfileScreen({
   );
 }
 
-const NOTIF_OPTIONS: { key: string; label: string; sub: string }[] = [
+// shared with the web My Settings page, so a persona sees the same choices on both
+export const NOTIF_OPTIONS: { key: string; label: string; sub: string }[] = [
   { key: "assigned", label: "New task assigned", sub: "When a task is assigned or reassigned to you" },
   { key: "sla", label: "SLA at risk", sub: "Before a task is about to breach its SLA" },
   { key: "escalation", label: "Escalation updates", sub: "When an escalation is picked up or resolved" },
 ];
-const DEFAULT_PREFS: Record<string, boolean> = { assigned: true, sla: true, escalation: true };
+export const DEFAULT_PREFS: Record<string, boolean> = { assigned: true, sla: true, escalation: true };
 // kept at module level so settings survive leaving the screen
-const savedPrefs: Record<string, Record<string, boolean>> = {};
+export const savedPrefs: Record<string, Record<string, boolean>> = {};
 
 export function NotificationSettingsScreen({ persona, onBack }: { persona: string; onBack: () => void }) {
   const [prefs, setPrefs] = useState<Record<string, boolean>>(savedPrefs[persona] ?? DEFAULT_PREFS);

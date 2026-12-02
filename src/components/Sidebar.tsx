@@ -23,7 +23,8 @@ import {
   FlaskConical,
 } from "lucide-react";
 import { Logo } from "./Logo";
-import { PERSONAS, usePersona, type PersonaKey } from "../persona";
+import { PERSONAS, settingsPath, usePersona, type PersonaKey } from "../persona";
+import { useProfilePhoto } from "../profilePhoto";
 import { useImpersonation } from "../impersonation";
 import { TASKS } from "../data/tasks";
 
@@ -92,6 +93,9 @@ export function Sidebar() {
         : manager
           ? MID_NAV.filter((i) => i.label !== "Housekeeping" || me.depts.includes("Housekeeping"))
           : GM_NAV;
+  const photo = useProfilePhoto(persona);
+  const mySettings = settingsPath(persona);
+  const onMySettings = !!mySettings && pathname === mySettings;
   const escalated = TASKS.filter((t) => t.status === "Escalated" && inScope(t.dept)).length;
 
   useEffect(() => {
@@ -182,23 +186,39 @@ export function Sidebar() {
           </div>
         )}
 
-        <button
-          onClick={() => !steppedInto && setOpen((o) => !o)}
-          disabled={!!steppedInto}
-          title={steppedInto ? "Leave the hotel first to switch persona" : undefined}
-          aria-label="Switch persona"
-          aria-expanded={open}
-          className="flex w-full items-center gap-3 rounded-lg px-1.5 py-1.5 text-left hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent"
-        >
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-tint font-display text-xs font-semibold text-brand">
-            {me.initials}
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold text-ink">{me.name}</div>
-            <div className="truncate text-xs text-ink-secondary">{me.role}</div>
-          </div>
-          {!steppedInto && <ChevronsUpDown className="h-4 w-4 text-ink-tertiary" />}
-        </button>
+        <div className={`flex items-center gap-1 rounded-lg ${onMySettings ? "bg-brand-tint" : ""}`}>
+          {/* your own profile → My Settings (profile, photo, notifications) */}
+          <button
+            onClick={() => mySettings && navigate(mySettings)}
+            disabled={!mySettings || !!steppedInto}
+            title={mySettings && !steppedInto ? "My Settings" : undefined}
+            aria-label="My Settings"
+            className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-1.5 py-1.5 text-left enabled:hover:bg-subtle disabled:cursor-default"
+          >
+            {photo ? (
+              <img src={photo} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
+            ) : (
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-tint font-display text-xs font-semibold text-brand">
+                {me.initials}
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <div className={`truncate text-sm font-semibold ${onMySettings ? "text-brand" : "text-ink"}`}>{me.name}</div>
+              <div className="truncate text-xs text-ink-secondary">{me.role}</div>
+            </div>
+          </button>
+          {/* prototype-only: switch which persona you are viewing as */}
+          <button
+            onClick={() => !steppedInto && setOpen((o) => !o)}
+            disabled={!!steppedInto}
+            title={steppedInto ? "Leave the hotel first to switch persona" : "Switch persona"}
+            aria-label="Switch persona"
+            aria-expanded={open}
+            className="flex h-9 w-7 shrink-0 items-center justify-center rounded-lg hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent"
+          >
+            <ChevronsUpDown className="h-4 w-4 text-ink-tertiary" />
+          </button>
+        </div>
       </div>
     </aside>
   );

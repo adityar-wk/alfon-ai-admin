@@ -1,7 +1,7 @@
 import { LogOut } from "lucide-react";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
-import { ADMIN_PREFIX, MID_BLOCKED, PERSONAS, PersonaProvider, usePersona } from "../persona";
+import { ADMIN_PREFIX, HAS_MY_SETTINGS, MID_BLOCKED, PERSONAS, PersonaProvider, usePersona } from "../persona";
 import { DateProvider } from "../dateContext";
 import { ImpersonationProvider, useImpersonation } from "../impersonation";
 
@@ -49,6 +49,9 @@ function Shell() {
   }
   if (manager && pathname.startsWith("/housekeeping") && !me.depts.includes("Housekeeping")) {
     return <Navigate to={PERSONAS.mid.home} replace />;
+  }
+  if (pathname === "/my-settings" && !HAS_MY_SETTINGS.includes(persona)) {
+    return <Navigate to={me.home} replace />;
   }
   if (persona === "gm" && pathname === "/department") {
     return <Navigate to={PERSONAS.gm.home} replace />;

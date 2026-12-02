@@ -12,6 +12,8 @@ export type Persona = {
   name: string;
   initials: string;
   role: string;
+  /** sign-in email, shown read-only on My Settings and the mobile More screen */
+  email: string;
   blurb: string;
   home: string;
   /** departments this person is assigned to (canonical task-department names); empty = whole hotel */
@@ -24,6 +26,7 @@ export const PERSONAS: Record<PersonaKey, Persona> = {
     name: "Sophia Carter",
     initials: "SC",
     role: "General Manager",
+    email: "sophia.carter@alfonhotel.com",
     blurb: "Hotel-wide — setup, teams, access and reports",
     home: "/home",
     depts: [],
@@ -33,6 +36,7 @@ export const PERSONAS: Record<PersonaKey, Persona> = {
     name: "Daniel Reyes",
     initials: "DR",
     role: "Housekeeping Manager",
+    email: "daniel.reyes@alfonhotel.com",
     blurb: "Mid Manager · one department",
     home: "/department",
     depts: ["Housekeeping"],
@@ -42,6 +46,7 @@ export const PERSONAS: Record<PersonaKey, Persona> = {
     name: "Alex Rivera",
     initials: "AR",
     role: "Super Admin",
+    email: "alex.rivera@alfon.ai",
     blurb: "Alfon — adds hotels, watches every hotel",
     home: "/admin/hotels",
     depts: [],
@@ -51,6 +56,7 @@ export const PERSONAS: Record<PersonaKey, Persona> = {
     name: "Marcus Webb",
     initials: "MW",
     role: "Hotel Admin",
+    email: "marcus.webb@alfonhotel.com",
     blurb: "Hotel-wide — finishing setup and onboarding",
     home: "/home",
     depts: [],
@@ -60,6 +66,7 @@ export const PERSONAS: Record<PersonaKey, Persona> = {
     name: "Reference Build",
     initials: "RB",
     role: "Alt Prototype",
+    email: "reference@alfon.ai",
     blurb: "A separate, no-bundler build of Alfon AI, kept for reference",
     home: "/alt-prototype",
     depts: [],
@@ -71,6 +78,12 @@ export const ADMIN_PREFIX = "/admin";
 
 /** Routes a Mid Manager does not have (setup, configuration, hotel-wide directories, other personas). */
 export const MID_BLOCKED = ["/onboarding", "/departments", "/settings", "/pre-arrival", "/team/roles", "/home", "/components"];
+
+/** personas whose sidebar profile opens /my-settings (Super Admin's opens its own /admin/settings) */
+export const HAS_MY_SETTINGS: PersonaKey[] = ["gm", "mid", "hoteladmin"];
+
+/** where clicking your own profile at the bottom of the sidebar goes */
+export const settingsPath = (p: PersonaKey) => (p === "superadmin" ? "/admin/settings" : HAS_MY_SETTINGS.includes(p) ? "/my-settings" : null);
 
 /** Normalise the different spellings of a department used across the mock data. */
 export const canonDept = (d: string) => (d === "F&B" || d === "Food and Beverage" ? "Food & Beverage" : d);
