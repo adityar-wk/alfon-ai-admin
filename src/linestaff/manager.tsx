@@ -26,6 +26,9 @@ import {
   sampleUnread,
   ManualTaskFields,
 } from "./mobile";
+import { NewChatFlow } from "../components/NewChatFlow";
+import type { ChatGuest, NewChatResult } from "../data/newChat";
+import { chatGuestsFor, chatStatusOf } from "./newChatGuests";
 import { StaffPicker, ReasonSheet, StatusTag, activeCount, atRiskCount, overdueCount, isOpen, isAtRisk, isOverdue } from "./parts";
 
 type Screen = {
@@ -265,6 +268,8 @@ export function ManagerPrototype() {
   const [needHelpReason, setNeedHelpReason] = useState("");
   const [chat, setChat] = useState<Record<string, { from: "guest" | "ai" | "me"; text: string }[]>>({});
   const [manual, setManual] = useState<Record<string, boolean>>({});
+  // guests added from New Chat (new profiles, and checked-out guests opened for a message)
+  const [newGuests, setNewGuests] = useState<ChatGuest[]>([]);
   const [draft, setDraft] = useState("");
   const [aiDrafts, setAiDrafts] = useState<Record<string, string>>({});
   const [signedOut, setSignedOut] = useState(false);
@@ -425,6 +430,7 @@ export function ManagerPrototype() {
   const guestName = cur.name === "guestDetail" || cur.name === "guestProfile" ? cur.id : undefined;
   const guestEntry = guestName ? guestMap.get(guestName) : undefined;
   const preGuest = guestName && !guestEntry ? PRE_ARRIVAL_GUESTS.find((g) => g.name === guestName) : undefined;
+  const newEntry = guestName && !guestEntry && !preGuest ? newGuests.find((g) => g.name === guestName) : undefined;
   const chatSeed = guestEntry?.convo ?? preGuest?.notes;
   const seedGuestChat = () => (chatSeed && chatSeed !== "—" ? [{ from: "guest" as const, text: chatSeed }, { from: "ai" as const, text: "Thanks for letting us know — I've flagged this to the team." }] : []);
   const guestThread = guestName ? chat[guestName] ?? seedGuestChat() : [];
@@ -789,6 +795,19 @@ export function ManagerPrototype() {
               onOpen={() => nav.push({ name: "guestDetail", id: g.name })}
             />
           ))}
+        {guestFilter === "All" && newGuests
+          .filter((g) => !guestQuery.trim() || `${g.name} ${g.room}`.toLowerCase().includes(guestQuery.trim().toLowerCase()))
+          .map((g) => (
+            <ChatRow
+              key={`new-${g.name}`}
+              name={g.name}
+              room={g.room}
+              status={chatStatusOf(g.stage)}
+              tone="bg-subtle text-ink-secondary"
+              preview={(chat[g.name] ?? []).length ? chat[g.name][chat[g.name].length - 1].text : "No messages yet"}
+              onOpen={() => nav.push({ name: "guestDetail", id: g.name })}
+            />
+          ))}
         {!guestsFiltered.length && <p className="rounded-2xl bg-white p-6 text-center text-[13px] text-ink-tertiary">No guests match.</p>}
       </div>
     </>
@@ -796,10 +815,10 @@ export function ManagerPrototype() {
 
   const chatTasks = guestName ? tasks.filter((t) => t.guest === guestName && isOpen(t)) : [];
   const chatTask = chatTasks.find((t) => t.owner === ME || t.status === "progress") ?? chatTasks[0];
-  const GuestDetail = guestName && (guestEntry || preGuest) && (
+  const GuestDetail = guestName && (guestEntry || preGuest || newEntry) && (
     <GuestChatScreen
       name={guestName}
-      room={guestEntry?.room ?? "Pre-arrival"}
+      room={guestEntry?.room ?? newEntry?.room ?? "Pre-arrival"}
       roomType={guestEntry ? roomTypeOf(guestEntry.room) : preGuest?.roomType}
       complaint={!!guestEntry?.complaint}
       thread={guestThread}
@@ -1325,33 +1344,20 @@ export function ManagerPrototype() {
     </Sheet>
   );
 
+  const startNewChat = (r: NewChatResult) => {
+    setNewChatOpen(false);
+    if (r.kind === "existing") {
+      const known = guestMap.has(r.guest.name) || PRE_ARRIVAL_GUESTS.some((g) => g.name === r.guest.name);
+      if (!known) setNewGuests((l) => (l.some((x) => x.name === r.guest.name) ? l : [...l, r.guest]));
+      nav.push({ name: "guestDetail", id: r.guest.name });
+      return;
+    }
+    const created: ChatGuest = { ref: r.name, name: r.name, phone: `${r.code} ${r.number}`.trim(), checkIn: "—", checkOut: "—", stage: r.stage, room: r.room || "Room TBC" };
+    setNewGuests((l) => (l.some((x) => x.name === r.name) ? l : [...l, created]));
+    nav.push({ name: "guestDetail", id: r.name });
+  };
   const NewChatSheet = newChatOpen && (
-    <Sheet title="New chat" onClose={() => setNewChatOpen(false)}>
-      <div className="-mx-1 max-h-[420px] overflow-y-auto">
-        {guestsSorted.map((g) => (
-          <ChatRow
-            key={g.name}
-            name={g.name}
-            room={g.room}
-            roomType={roomTypeOf(g.room)}
-            plain
-            preview="Start a conversation"
-            onOpen={() => { setNewChatOpen(false); nav.push({ name: "guestDetail", id: g.name }); }}
-          />
-        ))}
-        {PRE_ARRIVAL_GUESTS.map((g) => (
-          <ChatRow
-            key={`new-${g.name}`}
-            name={g.name}
-            room="Pre-arrival"
-            tone="bg-subtle text-ink-secondary"
-            plain
-            preview="Start a conversation"
-            onOpen={() => { setNewChatOpen(false); nav.push({ name: "guestProfile", id: g.name }); }}
-          />
-        ))}
-      </div>
-    </Sheet>
+    <NewChatFlow layout="sheet" guests={chatGuestsFor(guestsSorted, newGuests)} onClose={() => setNewChatOpen(false)} onStart={startNewChat} />
   );
 
   const RosterFilterSheet = rosterFilterOpen && (

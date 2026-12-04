@@ -3,6 +3,9 @@ import { Logo } from "../components/Logo";
 import { useEffect, useMemo, useState } from "react";
 import { Bell, ChevronRight, Plus, BedDouble, User, Building2, ChevronLeft, ArrowUpRight, Clock, AlertTriangle, ClipboardCheck, LayoutGrid, CheckSquare, MessageSquare, Search, Send, UserCog } from "lucide-react";
 import { PRE_ARRIVAL_GUESTS } from "./data";
+import { NewChatFlow } from "../components/NewChatFlow";
+import type { ChatGuest, NewChatResult } from "../data/newChat";
+import { chatGuestsFor, chatStatusOf } from "./newChatGuests";
 import { secsFromMinutes, useClock } from "../data/attention";
 import {
   PhoneFrame,
@@ -239,6 +242,8 @@ export function LineStaffPrototype() {
   const [taskQuery, setTaskQuery] = useState("");
   const [taskFilter, setTaskFilter] = useState<(typeof TASK_FILTERS)[number]>("All");
   const [newChatOpen, setNewChatOpen] = useState(false);
+  // guests added from New Chat (new profiles, and checked-out guests opened for a message)
+  const [newGuests, setNewGuests] = useState<ChatGuest[]>([]);
   const [aiDrafts, setAiDrafts] = useState<Record<string, string>>({});
   const [signedOut, setSignedOut] = useState(false);
   // create manual task
@@ -303,6 +308,7 @@ export function LineStaffPrototype() {
     if (chat[name]) return chat[name];
     const pre = preArrival(name);
     if (pre) return [{ from: "guest" as const, text: pre.notes }, { from: "ai" as const, text: "Thanks for letting us know — I've flagged this to the team." }];
+    if (newGuests.some((g) => g.name === name)) return [];
     return seedThread(guests.find((g) => g.name === name) ?? { title: "a request", room: "my room" });
   };
   const guestQ = guestQuery.trim().toLowerCase();
@@ -320,22 +326,21 @@ export function LineStaffPrototype() {
         .filter((g) => !guests.some((x) => x.name === g.name) && (!guestQ || g.name.toLowerCase().includes(guestQ)) && (guestFilter !== "Unread" || sampleUnread(g.name) > 0))
         .slice(0, guestFilter === "Pre-arrival" ? 10 : 3)
     : [];
+  const startNewChat = (r: NewChatResult) => {
+    setNewChatOpen(false);
+    if (r.kind === "existing") {
+      const known = guests.some((g) => g.name === r.guest.name) || !!preArrival(r.guest.name);
+      if (!known) setNewGuests((l) => (l.some((x) => x.name === r.guest.name) ? l : [...l, r.guest]));
+      nav.push({ name: "guestChat", id: r.guest.name });
+      return;
+    }
+    const created: ChatGuest = { ref: r.name, name: r.name, phone: `${r.code} ${r.number}`.trim(), checkIn: "—", checkOut: "—", stage: r.stage, room: r.room || "Room TBC" };
+    setNewGuests((l) => (l.some((x) => x.name === r.name) ? l : [...l, created]));
+    nav.push({ name: "guestChat", id: r.name });
+  };
+  const newGuestsShown = guestFilter === "All" ? newGuests.filter((g) => !guestQ || `${g.name} ${g.room}`.toLowerCase().includes(guestQ)) : [];
   const NewChatSheet = newChatOpen && (
-    <Sheet title="New chat" onClose={() => setNewChatOpen(false)}>
-      <div className="-mx-1 max-h-[420px] overflow-y-auto">
-        {guests.map((g) => (
-          <ChatRow
-            key={g.name}
-            name={g.name}
-            room={g.room}
-            roomType={g.roomType}
-            plain
-            preview="Start a conversation"
-            onOpen={() => { setNewChatOpen(false); nav.push({ name: "guestChat", id: g.name }); }}
-          />
-        ))}
-      </div>
-    </Sheet>
+    <NewChatFlow layout="sheet" guests={chatGuestsFor(guests, newGuests)} onClose={() => setNewChatOpen(false)} onStart={startNewChat} />
   );
   const lsNav = (
     <FloatingNav
@@ -540,7 +545,19 @@ export function LineStaffPrototype() {
               onOpen={() => nav.push({ name: "guestChat", id: g.name })}
             />
           ))}
-          {!guestsFiltered.length && !preArrivalFiltered.length && <p className="rounded-2xl bg-white p-6 text-center text-[13px] text-ink-tertiary">No guests match.</p>}
+          {newGuestsShown.map((g) => (
+            <ChatRow
+              key={`new-${g.name}`}
+              name={g.name}
+              room={g.room}
+              status={chatStatusOf(g.stage)}
+              tone="bg-subtle text-ink-secondary"
+              preview={threadOf(g.name).length ? threadOf(g.name)[threadOf(g.name).length - 1].text : "No messages yet"}
+              onAvatar={() => nav.push({ name: "guestProfile", id: g.name })}
+              onOpen={() => nav.push({ name: "guestChat", id: g.name })}
+            />
+          ))}
+          {!guestsFiltered.length && !preArrivalFiltered.length && !newGuestsShown.length && <p className="rounded-2xl bg-white p-6 text-center text-[13px] text-ink-tertiary">No guests match.</p>}
         </div>
       </div>
       {lsNav}
@@ -553,7 +570,7 @@ export function LineStaffPrototype() {
   const GuestChat = chatName && (
     <GuestChatScreen
       name={chatName}
-      room={guests.find((g) => g.name === chatName)?.room ?? preArrival(chatName)?.room ?? ""}
+      room={guests.find((g) => g.name === chatName)?.room ?? preArrival(chatName)?.room ?? newGuests.find((g) => g.name === chatName)?.room ?? ""}
       roomType={guests.find((g) => g.name === chatName)?.roomType ?? preArrival(chatName)?.roomType}
       thread={threadOf(chatName)}
       manual={!!manual[chatName]}

@@ -8,7 +8,8 @@ import { Topbar } from "../components/Topbar";
 import { GuestChat, msgPreview, type ChatMsg, type ChatMode } from "../components/GuestChat";
 import { Flag } from "../components/Flag";
 import { SIDE_PANEL, SIDE_ROW, sideRowTone, SideSearch } from "../components/SidePanel";
-import { Modal, Field, Input, PhoneInput, Button } from "../components/ui";
+import { NewChatFlow } from "../components/NewChatFlow";
+import { phoneOf, type ChatGuest, type NewChatResult } from "../data/newChat";
 import { GUESTS as BASE_GUESTS, type Guest } from "../data/guests";
 import { buildProfile, seedChat } from "./GuestProfile";
 import { AI_DRAFTS, TASKS } from "../data/tasks";
@@ -36,9 +37,9 @@ const NEW_GUEST_ID = 2000;
 export default function GuestChats() {
   const [params, setParams] = useSearchParams();
   const orphanName = params.get("name");
-  const [extra, setExtra] = useState<Guest | null>(null);
+  const [extras, setExtras] = useState<Guest[]>([]);
   const GUESTS: Guest[] = [
-    ...(extra ? [extra] : []),
+    ...extras,
     ...(orphanName && !BASE_GUESTS.some((g) => g.name === orphanName)
       ? [{
           id: ORPHAN_ID, name: orphanName, initials: orphanName.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase(), contact: "+1 (555) 123-4567",
@@ -69,27 +70,48 @@ export default function GuestChats() {
     setParams(next, { replace: true });
   }, [params, setParams]);
 
-  const startChat = (name: string, code: string, number: string, room: string) => {
-    const id = NEW_GUEST_ID + Math.floor(Math.random() * 1000);
-    setExtra({
-      id,
-      name,
-      initials: name.trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase(),
-      contact: `${code} ${number}`.trim(),
-      room: room.trim() || "—",
-      roomType: "—",
-      from: "—",
-      to: "—",
-      nights: 0,
-      country: "",
-      status: "In House",
-      type: "Leisure",
-      last: null,
-      tint: "bg-subtle text-ink-secondary",
-    });
-    setSelectedId(id);
+  const startChat = (r: NewChatResult) => {
+    // make sure the chosen conversation is visible in the list
+    setQuery("");
+    setFilter("All");
     setNewChatOpen(false);
+    if (r.kind === "existing") {
+      setSelectedId(Number(r.guest.ref));
+      return;
+    }
+    const id = NEW_GUEST_ID + Math.floor(Math.random() * 1000);
+    setExtras((list) => [
+      {
+        id,
+        name: r.name,
+        initials: r.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase(),
+        contact: `${r.code} ${r.number}`.trim(),
+        room: r.room || "—",
+        roomType: "—",
+        from: "—",
+        to: "—",
+        nights: 0,
+        country: "",
+        status: r.stage === "Pre-Arrival" ? "Arriving" : r.stage === "Checked-Out" ? "Checked Out" : "In House",
+        type: "Leisure",
+        last: null,
+        tint: "bg-subtle text-ink-secondary",
+      },
+      ...list,
+    ]);
+    setSelectedId(id);
   };
+
+  /** every guest on file, for the "pick a guest" step of New Chat */
+  const chatGuests: ChatGuest[] = GUESTS.map((g) => ({
+    ref: String(g.id),
+    name: g.name,
+    phone: phoneOf(g.name, g.contact),
+    checkIn: g.from,
+    checkOut: g.to,
+    stage: g.status === "Arriving" ? "Pre-Arrival" : g.status === "Checked Out" ? "Checked-Out" : "In-House",
+    room: g.room,
+  }));
 
   const list = GUESTS.filter((g) => {
     const q = query.trim().toLowerCase();
@@ -325,40 +347,7 @@ export default function GuestChats() {
         </div>
       )}
 
-      {newChatOpen && <NewChatModal onClose={() => setNewChatOpen(false)} onStart={startChat} />}
+      {newChatOpen && <NewChatFlow layout="modal" guests={chatGuests} onClose={() => setNewChatOpen(false)} onStart={startChat} />}
     </>
-  );
-}
-
-function NewChatModal({ onClose, onStart }: { onClose: () => void; onStart: (name: string, code: string, number: string, room: string) => void }) {
-  const [name, setName] = useState("");
-  const [code, setCode] = useState("+971");
-  const [number, setNumber] = useState("");
-  const [room, setRoom] = useState("");
-  const valid = name.trim().length > 1 && number.replace(/\D/g, "").length >= 6;
-
-  return (
-    <Modal
-      title="Start New Guest Conversation"
-      onClose={onClose}
-      footer={
-        <>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button disabled={!valid} className="disabled:opacity-40" onClick={() => onStart(name.trim(), code, number.trim(), room)}>
-            Start Chat
-          </Button>
-        </>
-      }
-    >
-      <Field label="Guest Name" required>
-        <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Enter guest full name" />
-      </Field>
-      <Field className="mt-3" label="WhatsApp Number" required>
-        <PhoneInput code={code} number={number} onChange={(c, n) => { setCode(c); setNumber(n); }} placeholder="50 000 0000" />
-      </Field>
-      <Field className="mt-3" label="Room Number" hint="Can be assigned later">
-        <Input value={room} onChange={(e) => setRoom(e.target.value)} placeholder="e.g. 1608 (optional)" />
-      </Field>
-    </Modal>
   );
 }
