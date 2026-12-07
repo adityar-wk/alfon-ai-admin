@@ -16,18 +16,18 @@ function MobileSla({ task, compact = false }) {
       ? <span style={{ fontSize: 11, fontWeight: 700, color: "#16A34A" }}>SLA met</span>
       : <span style={{ fontSize: 12, fontWeight: 700, color: "#16A34A" }}>SLA met</span>;
   }
-  const overdue = remaining <= 0;
+  const overdue = remaining < 0;
   const pct = Math.max(0, Math.min(100, (remaining / totalSeconds) * 100));
-  const color = overdue || pct <= 25 ? "#EF4444" : pct <= 50 ? "#F59E0B" : "#22C55E";
+  const color = overdue ? "#EF4444" : remaining <= totalSeconds * 0.2 ? "#F59E0B" : "#22C55E";
   const mm = Math.floor(Math.abs(remaining) / 60).toString().padStart(2, "0");
   const ss = (Math.abs(remaining) % 60).toString().padStart(2, "0");
-  const label = overdue ? `+${mm}:${ss}` : `${mm}:${ss}`;
+  const label = overdue ? `-${mm}:${ss}` : `${mm}:${ss}`;
   if (compact) return <span style={{ fontSize: 11, fontWeight: 700, color }}>{label}</span>;
   return (
     <div>
-      <div style={{ fontSize: 11, fontWeight: 700, color, marginBottom: 4 }}>SLA {slaMinutes} min · {overdue ? "Overdue" : label + " remaining"}</div>
+      <div style={{ fontSize: 11, fontWeight: 700, color, marginBottom: 4 }}>SLA {slaMinutes} min · {overdue ? label : label + " remaining"}</div>
       <div style={{ height: 4, borderRadius: 2, background: "#F0F0F0", overflow: "hidden" }}>
-        <div style={{ height: "100%", width: `${overdue ? 0 : pct}%`, background: color, transition: "width 1s linear" }} />
+        <div style={{ height: "100%", width: `${overdue ? 100 : pct}%`, background: color, transition: "width 1s linear" }} />
       </div>
     </div>
   );
