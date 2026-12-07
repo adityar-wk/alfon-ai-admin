@@ -33,7 +33,7 @@ const INVENTORY: Item[] = [
   { id: "calendar", name: "Date picker", group: "Forms", note: "Arrival-date calendar with arrival dots" },
   { id: "badge", name: "Badges", group: "Status", note: "Priority badges with a dot, plain status badges" },
   { id: "status", name: "Task status", group: "Status", note: "Filled pill, 12px, one rule for every list" },
-  { id: "sla", name: "SLA clock", group: "Status", note: "Live countdown, counts up once breached" },
+  { id: "sla", name: "SLA clock", group: "Status", note: "Counts down to zero, then negative" },
   { id: "toast", name: "Toast", group: "Feedback", note: "Short confirmation at the bottom of the screen" },
   { id: "card", name: "Card & stat card", group: "Data display", note: "Standard card and the KPI card" },
   { id: "table", name: "Data table", group: "Data display", note: "The Pre-Arrival table style used everywhere" },
@@ -548,12 +548,12 @@ export default function ComponentDesign() {
             <div className="flex flex-wrap gap-3">{STATUSES.map((s) => <span key={s} className={`${statusPillClass} ${STATUS_PILL[s]}`}>{s}</span>)}</div>
           </Section>
 
-          <Section id="sla" title="SLA clock" note="Counts down while on time, turns red and counts up once breached.">
+          <Section id="sla" title="SLA clock" note="Counts down to zero, then goes negative. Green for the first 80% of the time, amber for the last 20%, red below zero.">
             <div className="flex flex-wrap items-center gap-10">
-              <div><Label>Breached</Label><SlaClock sla={{ kind: "overdue", text: "Overdue 12 min" }} /></div>
-              <div><Label>At risk</Label><SlaClock sla={{ kind: "due", text: "Due in 4 min" }} /></div>
-              <div><Label>On time</Label><SlaClock sla={{ kind: "left", text: "22 min left" }} /></div>
-              <div><Label>Met</Label><SlaClock sla={{ kind: "met", text: "On time" }} /></div>
+              <div><Label>Breached</Label><SlaClock task={{ priority: "Critical", sla: { kind: "overdue", text: "Overdue 12 min" } }} /></div>
+              <div><Label>At risk</Label><SlaClock task={{ priority: "High", sla: { kind: "due", text: "Due in 4 min" } }} /></div>
+              <div><Label>On time</Label><SlaClock task={{ priority: "Medium", sla: { kind: "left", text: "22 min left" } }} /></div>
+              <div><Label>Met</Label><SlaClock task={{ priority: "Medium", sla: { kind: "met", text: "On time" } }} /></div>
             </div>
           </Section>
 
@@ -585,7 +585,7 @@ export default function ComponentDesign() {
                 <tbody>
                   {[["overdue", "Overdue 12 min", "AC Not Working", "#001", "Escalated", "Engineering", "Mike R."], ["due", "Due in 4 min", "Airport Pickup", "#002", "SLA at risk", "Concierge", "John S."], ["left", "22 min left", "Late Checkout Request", "#003", "In Progress", "Front Desk", "Sarah K."]].map(([k, t, n, id, st, d, o]) => (
                     <tr key={id} className="border-b border-line/50 last:border-0">
-                      <td className="py-3.5 pl-6"><SlaClock sla={{ kind: k as "overdue" | "due" | "left", text: t }} /></td>
+                      <td className="py-3.5 pl-6"><SlaClock task={{ priority: k === "due" ? "High" : "Medium", sla: { kind: k as "overdue" | "due" | "left", text: t } }} /></td>
                       <td className="py-3.5 pl-6"><div className="text-[13px] font-semibold text-ink">{n}</div><div className="text-[12px] text-ink-tertiary">{id}</div></td>
                       <td className="py-3.5 pl-6"><span className={`${statusPillClass} ${STATUS_PILL[st as TaskStatusLabel]}`}>{st}</span></td>
                       <td className="py-3.5 pl-6 text-[14px] text-ink-secondary"><span className="flex items-center gap-2"><Wrench className="h-4 w-4 text-ink-tertiary" />{d}</span></td>
@@ -687,7 +687,7 @@ export default function ComponentDesign() {
               <div className="mb-3 grid grid-cols-3 gap-3"><StatCard label="Open" value={9} /><StatCard label="At risk" value={2} tone="text-amber-600" /><StatCard label="Overdue" value={2} tone="text-red-600" /></div>
               <TaskCard room="Room 1104" note="Stained bed sheets" staff="Maria Santos" badge="In Progress" left={-14} total={45} flags={[{ label: "Escalated", tone: "text-red-600" }, { label: "Complaint", tone: "text-cyan-600" }]} />
               <div className="mt-3"><TaskCard room="Room 2104" note="Extra towels" staff={null} badge="Open" left={9} total={45} /></div>
-              <div className="mt-3 flex items-center gap-5"><SlaClockChip left={40} total={45} /><SlaClockChip left={12} total={45} /><SlaClockChip left={-8} total={45} /></div>
+              <div className="mt-3 flex items-center gap-5"><SlaClockChip left={40} total={45} /><SlaClockChip left={8} total={45} /><SlaClockChip left={-8} total={45} /></div>
             </Phone>
           </Section>
 

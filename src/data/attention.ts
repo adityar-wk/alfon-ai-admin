@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Task } from "./tasks";
+import type { Priority, Task } from "./tasks";
 
 /**
  * The single status a task reads as, on every list (General Manager and Mid Manager alike):
@@ -51,10 +51,10 @@ const minutesIn = (text: string) => {
   return (h ? Number(h[1]) * 60 : 0) + (m ? Number(m[1]) : 0);
 };
 
-/** seconds left on the SLA right now; negative once breached (and growing). null when no timer is running */
+/** seconds left on the SLA right now; negative once breached. null when no timer is running */
 export function slaSecs(sla: Task["sla"]): number | null {
   if (sla.kind === "met") return null;
-  const elapsed = Math.floor((Date.now() - EPOCH) / 1000);
+  const elapsed = Math.floor((Date.now() - (sla.since ?? EPOCH)) / 1000);
   const base = minutesIn(sla.text) * 60;
   return sla.kind === "overdue" ? -(base + elapsed) : base - elapsed;
 }
@@ -64,6 +64,28 @@ export function secsFromMinutes(left: number): number {
   const elapsed = Math.floor((Date.now() - EPOCH) / 1000);
   return Math.round(left * 60) - elapsed;
 }
+
+/** the `left` value for a timer that starts now with `mins` on it */
+export const leftFromNow = (mins: number) => mins + (Date.now() - EPOCH) / 60000;
+
+/* ---------- the one SLA colour rule, used by every timer ---------- */
+
+/** green for the first 80% of the time, amber for the last 20%, red once below zero */
+export type SlaState = "ok" | "risk" | "over";
+
+export const slaState = (secs: number, totalSecs: number): SlaState =>
+  secs < 0 ? "over" : secs <= totalSecs * 0.2 ? "risk" : "ok";
+
+export const SLA_COLOR: Record<SlaState, string> = { ok: "#22C55E", risk: "#F59E0B", over: "#EF4444" };
+
+export const slaColor = (secs: number, totalSecs: number) => SLA_COLOR[slaState(secs, totalSecs)];
+
+/** resolution time in minutes by priority */
+export const SLA_TARGET: Record<Priority, number> = { Critical: 10, High: 20, Medium: 40, Low: 60 };
+
+/** the full length of a task's timer: its resolution time, or longer if more than that is still left */
+export const slaTotalSecs = (t: Pick<Task, "sla" | "priority">) =>
+  Math.max(SLA_TARGET[t.priority], t.sla.kind === "overdue" ? 0 : minutesIn(t.sla.text)) * 60;
 
 /** 4:05, 1:04:05, or -12:34 once breached */
 export function formatClock(secs: number): string {

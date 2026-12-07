@@ -1,6 +1,6 @@
 import { Button } from "../components/ui";
 import { deptIcon } from "../data/deptIcons";
-import { useClock, secsFromMinutes, formatClock } from "../data/attention";
+import { useClock, secsFromMinutes, formatClock, slaState, SLA_COLOR } from "../data/attention";
 import { TASK_DEPTS } from "../data/tasks";
 import { useEffect, useState, type ReactNode } from "react";
 import { AlertCircle, Search, DoorOpen, Signal, Wifi, BatteryFull, ChevronLeft, ChevronDown, X, Clock } from "lucide-react";
@@ -136,13 +136,12 @@ export const fmtMins = (m: number) => {
 };
 
 export function slaTone(left: number, total: number) {
-  // breached / last two minutes: danger red; at risk: brand orange; otherwise on time: success green
-  if (left <= 2) return { color: "#EF4444", label: left < 0 ? "over" : "left", text: "text-danger" };
-  if (left / total < 0.35) return { color: "#F59E0B", label: "left", text: "text-warning" };
-  return { color: "#22C55E", label: "left", text: "text-success" };
+  const state = slaState(left * 60, total * 60);
+  const text = { ok: "text-success", risk: "text-warning", over: "text-danger" }[state];
+  return { color: SLA_COLOR[state], label: state === "over" ? "over" : "left", text };
 }
 
-/** live SLA clock for task cards: counts down, turns red and counts up once breached */
+/** live SLA clock for task cards: counts down to zero, then negative */
 export function SlaClockChip({ left, total }: { left: number; total: number }) {
   useClock();
   const secs = secsFromMinutes(left);
@@ -155,27 +154,21 @@ export function SlaClockChip({ left, total }: { left: number; total: number }) {
 }
 
 export function SlaCountdown({ left, total, compact }: { left: number; total: number; compact?: boolean }) {
-  const [secs, setSecs] = useState(() => Math.round(left * 60));
-  useEffect(() => {
-    const id = setInterval(() => setSecs((s) => s - 1), 1000);
-    return () => clearInterval(id);
-  }, []);
+  useClock();
+  const secs = secsFromMinutes(left);
   const over = secs < 0;
   const tone = slaTone(secs / 60, total);
-  const abs = Math.abs(secs);
-  const mm = Math.floor(abs / 60);
-  const ss = abs % 60;
   if (compact) {
     return (
       <span className="shrink-0 text-[13px] font-semibold tabular-nums" style={{ color: tone.color }}>
-        {over ? "-" : ""}{String(mm).padStart(2, "0")}:{String(ss).padStart(2, "0")}
+        {formatClock(secs)}
       </span>
     );
   }
   return (
     <div className="flex items-center gap-1.5 text-[17px] font-semibold tabular-nums" style={{ color: tone.color }}>
       <Clock className="h-4 w-4" />
-      {over ? "-" : ""}{mm}:{String(ss).padStart(2, "0")}
+      {formatClock(secs)}
       {over && <span className="text-[10px] font-bold uppercase tracking-wide">breached</span>}
     </div>
   );

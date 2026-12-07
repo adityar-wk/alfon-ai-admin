@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { CLEANING_CHECKLIST, INSPECTION_CHECKLIST, TAG_TONE } from "../data/housekeepingChecklists";
 import { DEPARTMENTS } from "../data/departments";
-import { useClock } from "../data/attention";
+import { useClock, formatClock, leftFromNow, secsFromMinutes } from "../data/attention";
 import { DetailRow, ProfileSection, GuestProfileScreen, GuestChatScreen, MessageGuestButton } from "./guestviews";
 import { pastel } from "../data/pastel";
 import { NotificationSettingsScreen, SignedOutScreen } from "./profile";
@@ -103,10 +103,9 @@ function RoomTimer({ room }: { room: HkRoom }) {
   if (room.due == null) return null;
   const secs = Math.round((room.due - Date.now()) / 1000);
   const tone = slaTone(secs / 60, ROOM_SLA_MINS[room.status] ?? 30);
-  const abs = Math.abs(secs);
   return (
     <span className={`flex shrink-0 items-center gap-1 font-medium tabular-nums ${tone.text}`}>
-      <Timer className="h-3 w-3" /> {secs < 0 ? "-" : ""}{String(Math.floor(abs / 60)).padStart(2, "0")}:{String(abs % 60).padStart(2, "0")}
+      <Timer className="h-3 w-3" /> {formatClock(secs)}
     </span>
   );
 }
@@ -1006,7 +1005,7 @@ export function ManagerPrototype() {
             const roomLabel = `Room ${roomNo}`;
             setTasks((ts) => [{
               id, room: roomLabel, guest: taskGuest.trim() || "—", title, dept: taskDept, note: details.trim() || title, priority: "Medium", status: "unassigned", owner: null, support: [],
-              slaTotal: DEFAULT_SLA, slaLeft: DEFAULT_SLA, isNew: true, createdAt: "now", pickup: "Not yet picked up", summary: details.trim() || title, prefs: [], convo: "Created manually by the department head.",
+              slaTotal: DEFAULT_SLA, slaLeft: leftFromNow(DEFAULT_SLA), isNew: true, createdAt: "now", pickup: "Not yet picked up", summary: details.trim() || title, prefs: [], convo: "Created manually by the department head.",
               timeline: [{ t: "now", text: `Created manually by ${ME}` }], notes: [],
             }, ...ts]);
             nav.go({ name: "home" });
@@ -1169,7 +1168,7 @@ export function ManagerPrototype() {
   const reportRows = (name: string): (string | number)[][] => {
     const meta: (string | number)[][] = [[name], [`Period: ${reportFrom} to ${reportTo}`], [`Department: ${reportDept}`], []];
     const scoped = tasks.filter(() => reportDeptOk("Housekeeping"));
-    const taskRow = (t: MTask) => [t.room, t.title, t.priority, t.status, t.owner ?? "Unassigned", t.slaLeft];
+    const taskRow = (t: MTask) => [t.room, t.title, t.priority, t.status, t.owner ?? "Unassigned", Math.round(secsFromMinutes(t.slaLeft) / 60)];
     const taskHead = ["Room", "Task", "Priority", "Status", "Owner", "SLA left (min)"];
     if (name === "Team Performance Report") return [...meta, ["Name", "Role"], ...(reportDeptOk("Housekeeping") ? STAFF.map((x) => [x.name, x.role]) : [])];
     if (name === "Pre-Arrival Preference Report") return [...meta, ["Guest", "Room", "Arrival", "Preferences"], ...(reportDeptOk("Housekeeping") ? PRE_ARRIVAL_GUESTS.map((g) => [g.name, g.room, g.eta, g.prefs.map((p) => `${p.label}: ${p.value}`).join("; ")]) : [])];

@@ -7,7 +7,7 @@ import { ScopePicker } from "../components/ScopePicker";
 import { TASKS, shortName } from "../data/tasks";
 import { INITIAL } from "../data/staff";
 import { usePersona } from "../persona";
-import { formatClock, slaSecs, taskStatus, useClock } from "../data/attention";
+import { formatClock, slaColor, slaSecs, slaTotalSecs, taskStatus, useClock } from "../data/attention";
 import { SlaClock } from "../components/SlaClock";
 import { FilterPill } from "./Home";
 
@@ -134,8 +134,6 @@ export default function DepartmentDashboard() {
                       const status = label === "SLA breached" || label === "SLA at risk" ? "In Progress" : label;
                       const badge = STATUS_BADGE[status] ?? { background: "#F5F5F5", color: "#6B7280" };
                       const secs = slaSecs(t.sla);
-                      const overdue = secs !== null && (secs < 0 || t.sla.kind === "overdue");
-                      const slaColor = overdue ? "text-red-600" : t.sla.kind === "due" ? "text-amber-600" : "text-green-600";
                       return (
                         <tr
                           key={t.id}
@@ -170,9 +168,9 @@ export default function DepartmentDashboard() {
                             ) : secs === null ? (
                               <span className="text-[12px] text-ink-tertiary">{t.sla.text}</span>
                             ) : (
-                              <span className={`inline-flex items-center gap-1 font-display text-[12px] font-semibold ${slaColor}`}>
+                              <span className="inline-flex items-center gap-1 font-display text-[12px] font-semibold tabular-nums" style={{ color: slaColor(secs, slaTotalSecs(t)) }}>
                                 <Timer className="h-3 w-3" />
-                                {overdue ? `+${formatClock(Math.abs(secs))}` : formatClock(secs)}
+                                {formatClock(secs)}
                               </span>
                             )}
                           </td>
@@ -254,7 +252,7 @@ export default function DepartmentDashboard() {
                       <div className="truncate text-[13px] font-medium text-ink">{t.title}</div>
                       <div className="text-[11px] text-ink-tertiary">{scopeDepts.length > 1 && <>{t.dept} · </>}<RoomNo room={t.room} /></div>
                     </div>
-                    <div className="w-16 shrink-0"><SlaClock sla={t.sla} className="text-[12px]" /></div>
+                    <div className="w-16 shrink-0"><SlaClock task={t} className="text-[12px]" /></div>
                     <Link to={`/tasks?open=${t.id}`} className="shrink-0 rounded-lg border border-line px-3 py-1.5 text-[12px] font-semibold text-ink hover:bg-subtle">
                       View
                     </Link>

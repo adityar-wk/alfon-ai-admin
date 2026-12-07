@@ -32,7 +32,7 @@ import { GuestChat, type ChatMsg, type ChatMode } from "../components/GuestChat"
 import { Card, Button, Field, Input, Select, Textarea, RoomNo, StatCard } from "../components/ui";
 import { TASKS, TASK_DEPTS, HELP_REQUESTS, AI_DRAFTS, logAudit, pendingHelpFor, resolveHelp, shortName, type Task, type Priority } from "../data/tasks";
 import { GUESTS } from "../data/guests";
-import { taskStatus, STATUS_PILL, statusPillClass, COMPLAINT_PILL, slaSecs, formatClock, useClock, type TaskStatusLabel } from "../data/attention";
+import { taskStatus, STATUS_PILL, statusPillClass, COMPLAINT_PILL, slaSecs, formatClock, useClock, slaColor, slaTotalSecs, SLA_TARGET, type TaskStatusLabel } from "../data/attention";
 import { SlaClock } from "../components/SlaClock";
 import { usePersona } from "../persona";
 import { ScopePicker } from "../components/ScopePicker";
@@ -146,7 +146,7 @@ function StatusPill({ t }: { t: Pick<Task, "status" | "owner" | "sla"> }) {
   );
 }
 
-const SlaText = ({ sla }: { sla: Task["sla"] }) => <SlaClock sla={sla} />;
+const SlaText = ({ task }: { task: Task }) => <SlaClock task={task} />;
 
 /** compact SLA readout for the tasks table, matching the Alt Prototype's SlaCountdownCompact */
 function SlaCompact({ t }: { t: Task }) {
@@ -155,12 +155,10 @@ function SlaCompact({ t }: { t: Task }) {
   }
   const secs = slaSecs(t.sla);
   if (secs === null) return <span className="text-[12px] text-ink-tertiary">{t.sla.text}</span>;
-  const overdue = secs < 0 || t.sla.kind === "overdue";
-  const color = overdue ? "text-[#EF4444]" : t.sla.kind === "due" ? "text-[#F59E0B]" : "text-[#22C55E]";
   return (
-    <span className={`inline-flex items-center gap-1 font-display text-[12px] font-semibold ${color}`}>
+    <span className="inline-flex items-center gap-1 font-display text-[12px] font-semibold tabular-nums" style={{ color: slaColor(secs, slaTotalSecs(t)) }}>
       <Timer className="h-3 w-3" />
-      {overdue ? `+${formatClock(Math.abs(secs))}` : formatClock(secs)}
+      {formatClock(secs)}
     </span>
   );
 }
@@ -417,7 +415,7 @@ export default function Tasks() {
                         </div>
                         {t.status !== "Completed" && (
                           <div className="mt-2">
-                            <SlaText sla={t.sla} />
+                            <SlaText task={t} />
                           </div>
                         )}
                         <div className="mt-2 flex items-center justify-between gap-2 border-t border-line/70 pt-2 text-[11px]">
@@ -610,7 +608,7 @@ function TaskWindow({
           </div>
           <div>
             <div className="text-[11px] text-ink-tertiary">SLA</div>
-            <div className="mt-1"><SlaText sla={task.sla} /></div>
+            <div className="mt-1"><SlaText task={task} /></div>
           </div>
         </div>
 
@@ -698,41 +696,29 @@ type Panel = null | "reassign" | "support" | "note" | "escalate" | "override";
 const COMP_TYPES = ["Chocolate Cake — $10", "Fruit Platter — $10", "Date Box — $10", "Non-Alcoholic Sparkling Beverage — $10", "Prosecco — $20", "Champagne — $50", "Resort Credit — $500", "Resort Credit — $1,000", "Other"];
 const APPROVERS = ["Front Office Manager", "Duty Manager", "F&B Manager", "Guest Relations Manager", "Housekeeping Manager", "General Manager"];
 
-const SLA_TARGET: Record<Priority, number> = { Critical: 10, High: 20, Medium: 40, Low: 60 };
-const slaMinutes = (text: string) => {
-  const h = text.match(/(\d+)\s*hr/);
-  const m = text.match(/(\d+)\s*min/);
-  return (h ? Number(h[1]) * 60 : 0) + (m ? Number(m[1]) : 0);
-};
-
 function SlaTimer({ task }: { task: Task }) {
-  const target = SLA_TARGET[task.priority];
-  const met = task.sla.kind === "met" || task.status === "Completed";
-  const start = task.sla.kind === "overdue" ? -slaMinutes(task.sla.text) * 60 : slaMinutes(task.sla.text) * 60;
   useClock();
-  const secs = slaSecs(task.sla) ?? start;
-  const total = Math.max(target, Math.ceil(Math.abs(start) / 60)) * 60;
+  const met = task.sla.kind === "met" || task.status === "Completed";
+  const total = slaTotalSecs(task);
+  const secs = slaSecs(task.sla) ?? 0;
   const over = !met && secs < 0;
-  const frac = met ? 1 : over ? 1 : Math.max(0.03, Math.min(1, secs / total));
-  const tone = met ? "text-[#22C55E]" : over ? "text-[#EF4444]" : frac < 0.25 ? "text-brand" : "text-[#22C55E]";
-  const bar = met ? "bg-green-500" : over ? "bg-red-500" : frac < 0.25 ? "bg-brand" : "bg-green-500";
-  const abs = Math.abs(secs);
-  const clock = `${String(Math.floor(abs / 60)).padStart(2, "0")}:${String(abs % 60).padStart(2, "0")}`;
+  const color = met ? "#22C55E" : slaColor(secs, total);
+  const frac = met || over ? 1 : Math.max(0.03, Math.min(1, secs / total));
   return (
     <div>
       <div className="text-[11px] font-medium uppercase tracking-wide text-ink-secondary">
-        {met ? "SLA met" : `SLA Target: ${target} minutes`}
+        {met ? "SLA met" : `SLA Target: ${total / 60} minutes${over ? " · Overdue" : ""}`}
       </div>
       {met ? (
         <div className="mt-1.5 flex items-center gap-1.5 font-display text-[18px] font-bold text-[#22C55E]">
           <CheckCircle2 className="h-[18px] w-[18px]" /> SLA met
         </div>
       ) : (
-        <div className={`mt-1 font-display font-bold leading-none tracking-tight tabular-nums ${tone} ${over ? "text-[18px]" : "text-[30px]"}`}>
-          {over ? `OVERDUE — ${clock} over SLA` : clock}
+        <div className="mt-1 font-display text-[30px] font-bold leading-none tracking-tight tabular-nums" style={{ color }}>
+          {formatClock(secs)}
         </div>
       )}
-      <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-subtle"><div className={`h-full rounded-full ${bar}`} style={{ width: `${frac * 100}%` }} /></div>
+      <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-subtle"><div className="h-full rounded-full" style={{ width: `${frac * 100}%`, background: color }} /></div>
     </div>
   );
 }
@@ -1456,7 +1442,7 @@ function NewTask({
       dept,
       owner: null,
       priority: "Medium",
-      sla: { kind: "left", text: "40 min left" },
+      sla: { kind: "left", text: `${SLA_TARGET.Medium} min left`, since: Date.now() },
       status: "Yet to Assign",
       source: "Staff",
       details: details.trim() || undefined,

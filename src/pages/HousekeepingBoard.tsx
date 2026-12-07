@@ -19,6 +19,7 @@ import {
 import { Topbar } from "../components/Topbar";
 import { Button, Card, Field, Select, Input, Modal } from "../components/ui";
 import { getDepartment } from "../data/departments";
+import { formatClock, slaColor, useClock } from "../data/attention";
 import { CLEANING_CHECKLIST, INSPECTION_CHECKLIST, TAG_TONE } from "../data/housekeepingChecklists";
 
 type RoomStatus = "inspected" | "dirty" | "progress" | "clean" | "inspection" | "oos" | "ooo";
@@ -29,7 +30,8 @@ type Room = {
   guest?: string;
   type: string;
   status: RoomStatus;
-  mins?: number;
+  /** when the cleaning or inspection timer reaches zero */
+  due?: number;
   assignedTo?: string;
   /** cleaning task left open for any line staff member to pick up (never used for inspections) */
   open?: boolean;
@@ -52,10 +54,22 @@ const PLAN: Record<number, [RoomStatus, number?][]> = {
   11: [["inspection", 14], ["progress", 17], ["inspected"], ["oos"], ["inspected"]],
   12: [["clean"], ["ooo"], ["progress", 23], ["progress", 24], ["inspected"]],
   13: [["inspected"], ["inspected"], ["oos"], ["progress", 29], ["inspected"]],
-  14: [["progress", 12], ["inspected"], ["inspected"], ["inspection", 10], ["inspected"]],
-  15: [["inspected"], ["progress", 8], ["inspected"], ["inspected"], ["inspection", 22]],
+  14: [["progress", 5], ["inspected"], ["inspected"], ["inspection", 10], ["inspected"]],
+  15: [["inspected"], ["progress", -3], ["inspected"], ["inspected"], ["inspection", 12]],
   16: [["inspected"], ["inspected"], ["progress", 19], ["inspected"], ["inspected"]],
 };
+
+const ROOM_SLA_MINS: Partial<Record<RoomStatus, number>> = { progress: 30, inspection: 15 };
+
+const roomSecs = (r: Room) => Math.round(((r.due ?? 0) - Date.now()) / 1000);
+const roomTotal = (r: Room) => (ROOM_SLA_MINS[r.status] ?? 30) * 60;
+
+/** live room timer: counts down to zero, then negative */
+function RoomClock({ room }: { room: Room }) {
+  useClock();
+  const secs = roomSecs(room);
+  return <span className="font-semibold tabular-nums" style={{ color: slaColor(secs, roomTotal(room)) }}>{formatClock(secs)}</span>;
+}
 
 const SEED_ROOMS: Room[] = Object.entries(PLAN).flatMap(([floor, rooms]) =>
   rooms.map(([status, mins], i) => {
@@ -66,7 +80,7 @@ const SEED_ROOMS: Room[] = Object.entries(PLAN).flatMap(([floor, rooms]) =>
       type: TYPES[(no + i) % TYPES.length],
       guest: (status === "oos" && i % 2 === 0) || no % 3 === 0 ? undefined : GUESTS[no % GUESTS.length],
       status,
-      mins,
+      due: mins != null ? Date.now() + mins * 60_000 : undefined,
       assignedTo: status === "progress" || status === "clean" ? "Maria Santos" : undefined,
     };
   }),
@@ -188,7 +202,7 @@ export default function HousekeepingBoard() {
               status,
               assignedTo: status === "dirty" || status === "inspected" || status === "oos" || status === "ooo" ? undefined : status === "clean" ? r.assignedTo : staff && staff !== OPEN_TASK ? staff : undefined,
               open: status === "progress" && staff === OPEN_TASK,
-              mins: status === "progress" || status === "inspection" ? r.mins ?? 20 : undefined,
+              due: ROOM_SLA_MINS[status] == null ? undefined : status === r.status && r.due != null ? r.due : Date.now() + ROOM_SLA_MINS[status]! * 60_000,
             }
           : r,
       ),
@@ -288,7 +302,9 @@ export default function HousekeepingBoard() {
           {paged.map((r) => {
             const occupied = !!r.guest;
             const dulled = r.status === "ooo";
-            const progressPct = r.mins != null ? Math.max(10, Math.min(95, 100 - r.mins)) : 0;
+            const secs = r.due != null ? roomSecs(r) : 0;
+            const barColor = slaColor(secs, roomTotal(r));
+            const barPct = secs < 0 ? 100 : Math.max(3, Math.min(100, (secs / roomTotal(r)) * 100));
             return (
               <div
                 key={r.no}
@@ -316,14 +332,14 @@ export default function HousekeepingBoard() {
                 <div className={`mt-2 text-[13px] font-bold ${dulled ? "text-ink-tertiary" : "text-ink"}`}>Room {r.no}</div>
                 <div className="truncate text-[11px] text-ink-secondary">{r.type} · Floor {r.floor}</div>
                 <div className={`mt-1.5 text-[12px] font-semibold ${STATUS_TEXT_TONE[r.status]}`}>{STATUS_LABEL[r.status]}</div>
-                {r.mins != null && (
+                {r.due != null && (
                   <div className="mt-2">
                     <div className="h-1 overflow-hidden rounded-full bg-subtle">
-                      <div className="h-full rounded-full bg-green-500" style={{ width: `${progressPct}%` }} />
+                      <div className="h-full rounded-full" style={{ width: `${barPct}%`, background: barColor }} />
                     </div>
                     <div className="mt-1 flex items-center justify-between gap-2">
-                      <span className="flex shrink-0 items-center gap-1 text-[11px] font-medium text-green-600">
-                        <Timer className="h-3 w-3" /> {r.mins} mins left
+                      <span className="flex shrink-0 items-center gap-1 text-[11px] font-medium" style={{ color: barColor }}>
+                        <Timer className="h-3 w-3" /> <RoomClock room={r} />
                       </span>
                       {(r.status === "progress" || r.status === "inspection" || r.status === "clean") && (
                         <span className="truncate text-[10px] font-medium text-ink-secondary">{r.assignedTo ?? "Unassigned"}</span>
@@ -331,7 +347,7 @@ export default function HousekeepingBoard() {
                     </div>
                   </div>
                 )}
-                {r.mins == null && (r.status === "progress" || r.status === "inspection" || r.status === "clean") && (
+                {r.due == null && (r.status === "progress" || r.status === "inspection" || r.status === "clean") && (
                   <div className="mt-1 truncate text-[10px] font-medium text-ink-secondary">{r.assignedTo ?? "Unassigned"}</div>
                 )}
               </div>
@@ -493,7 +509,7 @@ function EditRoomModal({
               <div className="flex items-center justify-between px-4 py-3 text-[13px]">
                 <span className="text-ink-secondary">SLA</span>
                 <span className="flex items-center gap-1.5 font-medium text-ink">
-                  <Timer className="h-3.5 w-3.5 text-ink-tertiary" /> {room.mins != null ? `${room.mins} mins left` : "—"}
+                  <Timer className="h-3.5 w-3.5 text-ink-tertiary" /> {room.due != null ? <RoomClock room={room} /> : "—"}
                 </span>
               </div>
             </div>
@@ -586,7 +602,7 @@ function CleaningChecklistModal({
       <div className="flex items-center justify-between rounded-xl bg-subtle/70 px-4 py-3 text-[13px]">
         <span className="text-ink-secondary">
           Housekeeper: <span className="font-medium text-ink">{room.assignedTo ?? "Unassigned"}</span>
-          {room.mins != null && <> · Timer: <span className="font-medium text-ink">{room.mins} min left</span></>}
+          {room.due != null && <> · Timer: <RoomClock room={room} /></>}
         </span>
         <span className="flex items-center gap-3">
           <span className="text-ink-tertiary">{doneCount} / {CLEANING_CHECKLIST.length} done</span>

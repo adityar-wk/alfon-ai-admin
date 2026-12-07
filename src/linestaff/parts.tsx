@@ -3,17 +3,20 @@ import { useState, type ReactNode } from "react";
 import { Phone, MessageSquare, AlertTriangle, Sparkles, User, Clock, Lock } from "lucide-react";
 import { STAFF, PRESENCE_DOT, type MTask, type Presence, type Staffer } from "./data";
 import { Avatar, PriorityPill, SlaClockChip, Sheet, SelectField, TextField, Label, slaTone, fmtMins, CARD_SHADOW } from "./mobile";
+import { formatClock, secsFromMinutes, slaState, useClock } from "../data/attention";
 
 export const activeCount = (tasks: MTask[], name: string) =>
   tasks.filter((t) => (t.owner === name || t.support.includes(name)) && (t.status === "progress" || t.status === "assigned")).length;
+const inLastFifth = (t: MTask) => slaState(secsFromMinutes(t.slaLeft), t.slaTotal * 60) === "risk";
+
 export const atRiskCount = (tasks: MTask[], name: string) =>
-  tasks.filter((t) => t.owner === name && t.status !== "completed" && t.slaLeft >= 0 && t.slaLeft / t.slaTotal < 0.35).length;
+  tasks.filter((t) => t.owner === name && t.status !== "completed" && inLastFifth(t)).length;
 export const overdueCount = (tasks: MTask[], name: string) =>
-  tasks.filter((t) => t.owner === name && t.status !== "completed" && t.status !== "void" && t.slaLeft < 0).length;
+  tasks.filter((t) => t.owner === name && t.status !== "completed" && t.status !== "void" && secsFromMinutes(t.slaLeft) < 0).length;
 
 export const isOpen = (t: MTask) => t.status !== "completed" && t.status !== "void";
-export const isAtRisk = (t: MTask) => isOpen(t) && t.slaLeft >= 0 && t.slaLeft / t.slaTotal < 0.35;
-export const isOverdue = (t: MTask) => isOpen(t) && t.slaLeft < 0;
+export const isAtRisk = (t: MTask) => isOpen(t) && inLastFifth(t);
+export const isOverdue = (t: MTask) => isOpen(t) && secsFromMinutes(t.slaLeft) < 0;
 
 export const STATUS_LABEL: Record<MTask["status"], string> = {
   unassigned: "",
@@ -151,8 +154,10 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function DetailBody({ task, viewer }: { task: MTask; viewer: "supervisor" | "manager" }) {
-  const tone = slaTone(task.slaLeft, task.slaTotal);
-  const elapsed = task.slaTotal - task.slaLeft;
+  useClock();
+  const secs = secsFromMinutes(task.slaLeft);
+  const tone = slaTone(secs / 60, task.slaTotal);
+  const elapsed = Math.round(task.slaTotal - secs / 60);
   return (
     <div className="space-y-3.5">
       {/* header */}
@@ -177,8 +182,8 @@ export function DetailBody({ task, viewer }: { task: MTask; viewer: "supervisor"
           <div><div className="text-ink-tertiary">Pickup SLA</div><div className="mt-0.5 text-[13px] font-semibold text-ink">{task.pickup}</div></div>
           <div>
             <div className="text-ink-tertiary">Resolution SLA</div>
-            <div className={`mt-0.5 text-[13px] font-semibold ${tone.text}`}>
-              {task.status === "completed" ? "Met" : task.slaLeft < 0 ? `Breached by ${fmtMins(-task.slaLeft)}` : `${fmtMins(task.slaLeft)} left of ${task.slaTotal}m`}
+            <div className={`mt-0.5 text-[13px] font-semibold tabular-nums ${task.status === "completed" ? "text-success" : tone.text}`}>
+              {task.status === "completed" ? "Met" : `${formatClock(secs)}${secs < 0 ? "" : " left"} of ${task.slaTotal}m`}
             </div>
           </div>
         </div>

@@ -1,3 +1,8 @@
+// one SLA colour rule: green for the first 80% of the time, amber for the last 20%, red below zero
+function slaColorFor(remaining, totalSeconds) {
+  return remaining < 0 ? "#EF4444" : remaining <= totalSeconds * 0.2 ? "#F59E0B" : "#22C55E";
+}
+
 function formatMMSS(totalSeconds) {
   const s = Math.max(0, Math.round(totalSeconds));
   const mm = Math.floor(s / 60).toString().padStart(2, "0");
@@ -27,20 +32,10 @@ function SlaCountdown({ task }) {
   }
 
   const { remaining, totalSeconds } = useSlaCountdown(task.slaMinutes, task.elapsedSeconds || 0);
-  const overdue = remaining <= 0;
+  const overdue = remaining < 0;
   const percentRemaining = (remaining / totalSeconds) * 100;
-
-  let color = "#22C55E";
-  let pulse = false;
-  if (overdue) {
-    color = "#EF4444";
-    pulse = true;
-  } else if (percentRemaining <= 25) {
-    color = "#EF4444";
-    pulse = true;
-  } else if (percentRemaining <= 50) {
-    color = "#F59E0B";
-  }
+  const color = slaColorFor(remaining, totalSeconds);
+  const pulse = overdue;
 
   const barPercent = Math.max(0, Math.min(100, percentRemaining));
 
@@ -49,7 +44,7 @@ function SlaCountdown({ task }) {
       <div className="text-[11px] font-medium text-slate uppercase tracking-wide mb-1">SLA Target: {task.slaMinutes} minutes</div>
       {overdue ? (
         <div className={`font-display font-bold text-lg text-error ${pulse ? "sla-critical-pulse" : ""}`}>
-          OVERDUE — {formatMMSS(Math.abs(remaining))} over SLA
+          -{formatMMSS(Math.abs(remaining))}
         </div>
       ) : (
         <div className={`font-display font-bold text-3xl ${pulse ? "sla-critical-pulse" : ""}`} style={{ color }}>
@@ -57,7 +52,7 @@ function SlaCountdown({ task }) {
         </div>
       )}
       <div className="h-1.5 rounded-full bg-lightgray overflow-hidden mt-2">
-        <div className="h-full rounded-full" style={{ width: `${overdue ? 0 : barPercent}%`, backgroundColor: color, transition: "width 1s linear" }} />
+        <div className="h-full rounded-full" style={{ width: `${overdue ? 100 : barPercent}%`, backgroundColor: color, transition: "width 1s linear" }} />
       </div>
     </div>
   );
@@ -68,16 +63,13 @@ function SlaCountdownCompact({ task }) {
     return <span className="text-xs text-success font-medium flex items-center gap-1"><Icon name="CheckCircle2" size={12} /> SLA met</span>;
   }
   const { remaining, totalSeconds } = useSlaCountdown(task.slaMinutes, task.elapsedSeconds || 0);
-  const overdue = remaining <= 0;
-  const percentRemaining = (remaining / totalSeconds) * 100;
-  let color = "#22C55E";
-  if (overdue || percentRemaining <= 25) color = "#EF4444";
-  else if (percentRemaining <= 50) color = "#F59E0B";
+  const overdue = remaining < 0;
+  const color = slaColorFor(remaining, totalSeconds);
 
   return (
     <span className="text-xs font-display font-semibold flex items-center gap-1" style={{ color }}>
       <Icon name="Timer" size={12} />
-      {overdue ? `+${formatMMSS(Math.abs(remaining))}` : formatMMSS(remaining)}
+      {overdue ? `-${formatMMSS(Math.abs(remaining))}` : formatMMSS(remaining)}
     </span>
   );
 }

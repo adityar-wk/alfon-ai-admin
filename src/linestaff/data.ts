@@ -138,7 +138,7 @@ const RAW_TASKS: MTask[] = [
   },
   {
     id: "t12", room: "Room 2104", guest: "Isabella Rossi", title: "Extra towels", note: "Extra bath towels for four guests.", priority: "High", status: "unassigned",
-    owner: null, support: [], slaTotal: 40, slaLeft: 9, createdAt: "10:00 AM", pickup: "Not yet picked up · 31 min",
+    owner: null, support: [], slaTotal: 40, slaLeft: 7, createdAt: "10:00 AM", pickup: "Not yet picked up · 31 min",
     escalated: true, escType: "Staffing issue", escBy: "Sarah Ali", escReason: "No one available on floor 21 — everyone is on a task. Unassigned for 30+ minutes.",
     summary: "Routine request, but it has been unassigned for half an hour.", prefs: ["Italian speaker"], convo: "—",
     timeline: [{ t: "10:00", text: "Created" }, { t: "10:31", text: "Escalated: no staff available" }], notes: [],

@@ -6,7 +6,7 @@ import { PRE_ARRIVAL_GUESTS } from "./data";
 import { NewChatFlow } from "../components/NewChatFlow";
 import type { ChatGuest, NewChatResult } from "../data/newChat";
 import { chatGuestsFor, chatStatusOf } from "./newChatGuests";
-import { secsFromMinutes, useClock } from "../data/attention";
+import { formatClock, leftFromNow, secsFromMinutes, slaColor, useClock } from "../data/attention";
 import {
   PhoneFrame,
   ScreenHeader,
@@ -141,7 +141,7 @@ const INITIAL: Task[] = [
   },
   {
     id: "t7", title: "Baby cot setup", room: "Room 704", note: "Baby cot to be set up before the guest returns.",
-    status: "pending", left: 12, total: 30, guest: "Sarah Chen", roomType: "Deluxe King", floor: 7, stay: "In house · 2 nights", prefs: ["Baby cot", "Quiet room"],
+    status: "pending", left: 5, total: 30, guest: "Sarah Chen", roomType: "Deluxe King", floor: 7, stay: "In house · 2 nights", prefs: ["Baby cot", "Quiet room"],
     source: "Guest chat", created: "10:26 AM",
     timeline: [{ t: "10:26", text: "Created from guest chat" }],
   },
@@ -171,18 +171,11 @@ const NOTIFS = [
 
 const DEFAULT_SLA = 40;
 
-/** Compact live SLA on the task notification, matching the prototype banner: mm:ss, +mm:ss once overdue. */
+/** Compact live SLA on the task notification: counts down to zero, then negative. */
 function NotifSla({ left, total }: { left: number; total: number }) {
   useClock();
   const remaining = secsFromMinutes(left);
-  const totalSeconds = Math.max(total, 0) * 60;
-  const overdue = remaining <= 0;
-  const pct = totalSeconds > 0 ? Math.max(0, Math.min(100, (remaining / totalSeconds) * 100)) : 0;
-  const color = overdue || pct <= 25 ? "#EF4444" : pct <= 50 ? "#F59E0B" : "#22C55E";
-  const abs = Math.abs(remaining);
-  const mm = Math.floor(abs / 60).toString().padStart(2, "0");
-  const ss = (abs % 60).toString().padStart(2, "0");
-  return <span className="text-[11px] font-bold tabular-nums" style={{ color }}>{overdue ? `+${mm}:${ss}` : `${mm}:${ss}`}</span>;
+  return <span className="text-[11px] font-bold tabular-nums" style={{ color: slaColor(remaining, total * 60) }}>{formatClock(remaining)}</span>;
 }
 
 /** Line Staff task card: the shared TaskCard, with an Accept action when a task is waiting */
@@ -368,7 +361,7 @@ export function LineStaffPrototype() {
     const s = NEW_TASKS[simCount % NEW_TASKS.length];
     const id = "n" + Date.now();
     setTasks((ts) => [{
-      id, title: s.title, room: s.room, note: s.note, status: "pending", left: s.total, total: s.total,
+      id, title: s.title, room: s.room, note: s.note, status: "pending", left: leftFromNow(s.total), total: s.total,
       guest: s.guest, roomType: s.roomType, floor: s.floor, stay: s.stay, prefs: s.prefs, source: "New task",
       created: s.time, dept: s.dept, timeline: [{ t: "now", text: "Request created" }],
     }, ...ts]);
@@ -396,7 +389,7 @@ export function LineStaffPrototype() {
     const r = `Room ${roomNo}`;
     setTasks((ts) => [
       {
-        id, title, room: r, note: details.trim() || title, status: "pending", left: DEFAULT_SLA, total: DEFAULT_SLA,
+        id, title, room: r, note: details.trim() || title, status: "pending", left: leftFromNow(DEFAULT_SLA), total: DEFAULT_SLA,
         guest: guestName.trim() || "—", roomType: "—", floor: 0, stay: "—", prefs: [], source: "Created by you", created: "Just now", dept,
         timeline: [{ t: "now", text: `Created manually by ${LS_ME}` }],
       },

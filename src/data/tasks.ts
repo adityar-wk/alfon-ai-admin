@@ -12,7 +12,8 @@ export type Task = {
   dept: string;
   owner: string | null;
   priority: Priority;
-  sla: { kind: SlaKind; text: string };
+  /** `since` is when the timer started, for tasks created while the app is open */
+  sla: { kind: SlaKind; text: string; since?: number };
   status: Status;
   source: string;
   details?: string;
@@ -46,43 +47,43 @@ const SEED: Task[] = [
   T(2, "Airport Pickup", "Emma Davis", "1608", "Concierge", "John S.", "High", { kind: "due", text: "Due in 4 min" }, "In Progress", "Guest Chat", { vip: true }),
   T(3, "Late Checkout Request", "Olivia Brown", "1203", "Front Desk", "Sarah K.", "Medium", { kind: "left", text: "22 min left" }, "Yet to Assign", "Guest Chat"),
   T(4, "Minibar Restock", "Noah Martinez", "1802", "Room Service", "Anna P.", "Medium", { kind: "left", text: "35 min left" }, "Yet to Assign", "Staff"),
-  T(5, "Extra Towels", "Isabella Rossi", "2104", "Housekeeping", null, "Low", { kind: "due", text: "Due in 28 min" }, "Yet to Assign", "Guest Chat"),
+  T(5, "Extra Towels", "Isabella Rossi", "2104", "Housekeeping", null, "Low", { kind: "due", text: "Due in 11 min" }, "Yet to Assign", "Guest Chat"),
   T(6, "Restaurant Reservation", "Sarah Mitchell", "2501", "Food & Beverage", "Tom H.", "Medium", { kind: "left", text: "32 min left" }, "In Progress", "Guest Chat"),
   T(7, "Plumbing Issue", "Liam Anderson", "1802", "Engineering", "Mike R.", "High", { kind: "due", text: "Due in 4 min" }, "In Progress", "Guest Chat", { tag: "Complaint" }),
   T(8, "Room Move Request", "William Taylor", "1107", "Front Desk", "Sarah K.", "Medium", { kind: "left", text: "38 min left" }, "Yet to Assign", "PMS"),
   T(9, "Wake-up Call Setup", "Ava Thompson", "2501", "Front Desk", "Maria S.", "Low", { kind: "left", text: "55 min left" }, "Yet to Assign", "Guest Chat"),
-  T(10, "Newspaper Delivery", "Daniel Kim", "1305", "Room Service", null, "Low", { kind: "due", text: "Due in 18 min" }, "Yet to Assign", "Staff"),
+  T(10, "Newspaper Delivery", "Daniel Kim", "1305", "Room Service", null, "Low", { kind: "due", text: "Due in 10 min" }, "Yet to Assign", "Staff"),
   T(11, "Iron & Ironing Board", "Sophia Lee", "1904", "Housekeeping", "Maria S.", "Low", { kind: "left", text: "50 min left" }, "Yet to Assign", "Guest Chat"),
-  T(12, "Arabic-Speaking Meet & Greet", "Khalid Al-Mansouri", "1710", "Concierge", "John S.", "High", { kind: "due", text: "Due in 12 min" }, "Yet to Assign", "Staff", { vip: true }),
+  T(12, "Arabic-Speaking Meet & Greet", "Khalid Al-Mansouri", "1710", "Concierge", "John S.", "High", { kind: "due", text: "Due in 3 min" }, "Yet to Assign", "Staff", { vip: true }),
   T(13, "Fresh Linen Change", "Mia Chen", "1502", "Housekeeping", "Lisa M.", "Low", { kind: "met", text: "Met" }, "Completed", "Guest Chat"),
   T(14, "Spa Booking", "Ethan Ross", "2010", "Guest Services", "Priya N.", "Medium", { kind: "met", text: "Met" }, "Completed", "Guest Chat"),
   T(15, "TV Remote Replacement", "Grace Kim", "1209", "Engineering", "Mike R.", "Low", { kind: "met", text: "Met" }, "Completed", "Staff"),
   T(16, "Room Deep Clean", "Rohan Sharma", "1205", "Housekeeping", "Sarah A.", "Medium", { kind: "overdue", text: "Overdue 8 min" }, "In Progress", "Staff"),
-  T(17, "Extra Pillows", "Ananya Kapoor", "908", "Housekeeping", "Lisa M.", "Low", { kind: "due", text: "Due in 15 min" }, "Yet to Assign", "Guest Chat"),
-  T(18, "Baby Cot Setup", "Sarah Chen", "704", "Housekeeping", null, "Medium", { kind: "due", text: "Due in 22 min" }, "Yet to Assign", "Guest Chat"),
+  T(17, "Extra Pillows", "Ananya Kapoor", "908", "Housekeeping", "Lisa M.", "Low", { kind: "due", text: "Due in 12 min" }, "Yet to Assign", "Guest Chat"),
+  T(18, "Baby Cot Setup", "Sarah Chen", "704", "Housekeeping", null, "Medium", { kind: "due", text: "Due in 7 min" }, "Yet to Assign", "Guest Chat"),
   T(19, "Turndown Service", "Michael Johnson", "1103", "Housekeeping", "Maria S.", "Low", { kind: "left", text: "1 hr left" }, "In Progress", "Staff", { vip: true }),
   T(20, "Stained Bedding Complaint", "Michael Johnson", "1103", "Housekeeping", "Sarah A.", "High", { kind: "overdue", text: "Overdue 14 min" }, "Escalated", "Guest Chat", {
     tag: "Complaint", vip: true,
     escalation: "Guest reported stained linen; the supervisor could not resolve it within the SLA window.",
     compensation: [{ type: "Fruit Platter — $10", reason: "Apology for the stained linen", approvedBy: "Daniel Reyes (Housekeeping Manager)", time: "10:12 AM" }],
   }),
-  T(21, "Wi-Fi Not Connecting", "David Williams", "1008", "Engineering", "Raj P.", "Medium", { kind: "due", text: "Due in 9 min" }, "Yet to Assign", "Guest Chat"),
+  T(21, "Wi-Fi Not Connecting", "David Williams", "1008", "Engineering", "Raj P.", "Medium", { kind: "due", text: "Due in 8 min" }, "Yet to Assign", "Guest Chat"),
   T(22, "Key Card Not Working", "Ananya Kapoor", "908", "Front Desk", "Sarah K.", "High", { kind: "overdue", text: "Overdue 5 min" }, "Escalated", "Guest Chat", {
     escalation: "Second key card failure this stay; agent could not re-encode.",
   }),
   T(23, "Bathroom Amenities Restock", "Olivia Brown", "1203", "Housekeeping", "Lisa M.", "Low", { kind: "left", text: "40 min left" }, "In Progress", "Staff"),
-  T(24, "Extra Blanket", "Pooja Patel", "602", "Housekeeping", null, "Low", { kind: "due", text: "Due in 20 min" }, "Yet to Assign", "Guest Chat"),
+  T(24, "Extra Blanket", "Pooja Patel", "602", "Housekeeping", null, "Low", { kind: "due", text: "Due in 9 min" }, "Yet to Assign", "Guest Chat"),
   T(25, "Mattress Topper Request", "Robert Brown", "905", "Housekeeping", "Maria S.", "Medium", { kind: "left", text: "50 min left" }, "Yet to Assign", "PMS"),
   T(26, "Balcony Cleaning", "Sarah Mitchell", "2501", "Housekeeping", "Sarah A.", "Low", { kind: "overdue", text: "Overdue 6 min" }, "In Progress", "Staff"),
   T(27, "Laundry Pickup", "Ava Thompson", "2501", "Housekeeping", "Lisa M.", "Low", { kind: "met", text: "Met" }, "Completed", "Guest Chat"),
   T(28, "Room Ready for Early Check-in", "Khalid Al-Mansouri", "1710", "Housekeeping", "Maria S.", "High", { kind: "met", text: "Met" }, "Completed", "PMS"),
-  T(29, "Pillow Menu Selection", "Emma Davis", "1608", "Housekeeping", null, "Medium", { kind: "due", text: "Due in 12 min" }, "Yet to Assign", "Guest Chat"),
+  T(29, "Pillow Menu Selection", "Emma Davis", "1608", "Housekeeping", null, "Medium", { kind: "due", text: "Due in 6 min" }, "Yet to Assign", "Guest Chat"),
   T(30, "Airport Transfer Booking", "Robert Brown", "905", "Concierge", "John S.", "Medium", { kind: "left", text: "45 min left" }, "Yet to Assign", "Guest Chat"),
   T(31, "Dinner Reservation — 4 Guests", "Sarah Mitchell", "2501", "Food & Beverage", "Tom H.", "Medium", { kind: "left", text: "36 min left" }, "In Progress", "Guest Chat"),
   T(32, "Heater Not Working", "Pooja Patel", "602", "Engineering", "Raj P.", "High", { kind: "overdue", text: "Overdue 10 min" }, "Escalated", "Guest Chat", {
     escalation: "Heating unit failed twice this evening; technician is waiting for a part.",
   }),
-  T(33, "Invoice Copy Request", "David Williams", "1008", "Front Desk", null, "Low", { kind: "due", text: "Due in 25 min" }, "Yet to Assign", "Guest Chat"),
+  T(33, "Invoice Copy Request", "David Williams", "1008", "Front Desk", null, "Low", { kind: "due", text: "Due in 11 min" }, "Yet to Assign", "Guest Chat"),
   T(34, "In-Room Dining Order", "Ananya Kapoor", "908", "Room Service", "Anna P.", "Medium", { kind: "met", text: "Met" }, "Completed", "Guest Chat"),
   T(35, "Wake-up Call Change", "Michael Johnson", "1103", "Front Desk", "Maria S.", "Low", { kind: "met", text: "Met" }, "Completed", "Guest Chat"),
   T(36, "Spa Appointment Change", "Emma Davis", "1608", "Guest Services", "Priya N.", "Medium", { kind: "left", text: "1 hr left" }, "Yet to Assign", "Guest Chat"),
@@ -97,11 +98,11 @@ const SEED: Task[] = [
     tag: "Complaint",
     escalation: "Third request for towels; the guest is upset and asked for a manager.",
   }),
-  T(41, "Room Not Cleaned Complaint", "Robert Brown", "905", "Housekeeping", "Maria S.", "High", { kind: "due", text: "Due in 7 min" }, "In Progress", "Guest Chat", {
+  T(41, "Room Not Cleaned Complaint", "Robert Brown", "905", "Housekeeping", "Maria S.", "High", { kind: "due", text: "Due in 4 min" }, "In Progress", "Guest Chat", {
     tag: "Complaint",
     compensation: [{ type: "Chocolate Cake — $10", reason: "Late cleaning apology", approvedBy: "Daniel Reyes (Housekeeping Manager)", time: "11:05 AM" }],
   }),
-  T(42, "Stale Smell in Room", "Sophia Lee", "1904", "Housekeeping", "Lisa M.", "Medium", { kind: "due", text: "Due in 11 min" }, "Escalated", "Guest Chat", {
+  T(42, "Stale Smell in Room", "Sophia Lee", "1904", "Housekeeping", "Lisa M.", "Medium", { kind: "due", text: "Due in 7 min" }, "Escalated", "Guest Chat", {
     tag: "Complaint",
     escalation: "Odour remains after two cleans; guest wants to move rooms.",
   }),
