@@ -27,20 +27,25 @@ export const ICON_BTN = "flex h-11 w-11 shrink-0 items-center justify-center rou
 
 /* ---------- phone ---------- */
 
-export function PhoneFrame({ children, white = false }: { children: ReactNode; white?: boolean }) {
+/** `dark`: a full-bleed black screen with a white status bar drawn over the content (the lobby sign-in screens) */
+export function PhoneFrame({ children, white = false, dark = false }: { children: ReactNode; white?: boolean; dark?: boolean }) {
   return (
     <div className="relative h-[820px] w-[400px] shrink-0 rounded-[52px] border-[10px] border-[#1A1A1A] bg-[#1A1A1A] shadow-2xl">
-      <div className={`relative flex h-full w-full flex-col overflow-hidden rounded-[42px] ${white ? "bg-white" : "bg-page"}`}>
-        <StatusBar />
+      <div className={`relative flex h-full w-full flex-col overflow-hidden rounded-[42px] ${dark ? "bg-black" : white ? "bg-white" : "bg-page"}`}>
+        {dark ? (
+          <div className="absolute inset-x-0 top-0 z-20"><StatusBar light /></div>
+        ) : (
+          <StatusBar />
+        )}
         <div className="relative min-h-0 flex-1">{children}</div>
       </div>
     </div>
   );
 }
 
-function StatusBar() {
+function StatusBar({ light = false }: { light?: boolean }) {
   return (
-    <div className="flex h-12 shrink-0 items-center justify-between px-7 pt-2 text-[15px] font-semibold text-ink">
+    <div className={`flex h-12 shrink-0 items-center justify-between px-7 pt-2 text-[15px] font-semibold ${light ? "text-white" : "text-ink"}`}>
       <span>9:30</span>
       <span className="flex items-center gap-1.5">
         <Signal className="h-4 w-4" />

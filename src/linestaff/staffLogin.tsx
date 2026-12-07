@@ -8,7 +8,7 @@ export function StaffLoginPrototype() {
   const [done, setDone] = useState(0);
 
   return (
-    <PhoneFrame white>
+    <PhoneFrame dark>
       <MobileSignIn key={done} onDone={() => { flash("Signed in"); setDone((n) => n + 1); }} />
       {node}
     </PhoneFrame>

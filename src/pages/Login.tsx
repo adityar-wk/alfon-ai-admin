@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
+import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { Button, Field, Input } from "../components/ui";
+import { LobbyButton, LobbyCheckbox, LobbyLabel, LobbyLink, LobbyScreen, LOBBY_FIELD } from "../components/LobbyAuth";
 import logoSrc from "../assets/alfon-logo.png";
-import heroBg from "../assets/login-hero.jpg";
+import heroBg from "../assets/lobby-bg.jpg";
 
 const STATS = [
   ["Higher", "Guest satisfaction"],
@@ -136,13 +137,11 @@ export function AccountSetup({ onDone }: { onDone: () => void }) {
   );
 }
 
-const MOBILE_FIELD = "h-10 w-full rounded-control border border-line bg-white text-[13px] text-ink outline-none placeholder:text-ink-tertiary focus:border-brand";
-
 function idOk(value: string) {
   return validEmail(value) || value.replace(/\D/g, "").length >= 8;
 }
 
-/** phone sign-in on the hotel photo */
+/** phone sign-in on the lobby photo */
 export function MobileSignIn({ onDone }: { onDone: () => void }) {
   const [id, setId] = useState("");
   const [password, setPassword] = useState("");
@@ -163,85 +162,63 @@ export function MobileSignIn({ onDone }: { onDone: () => void }) {
     onDone();
   };
 
-  return (
-    <>
-      <img src={heroBg} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/30 via-black/10 to-black/40" />
-      <div className="relative flex h-full flex-col items-center justify-center overflow-y-auto no-scrollbar px-5 py-8">
-        <LogoMark color="#FFFFFF" className="h-9 w-[176px]" />
-        <div className="mt-4 h-[3px] w-10 rounded-full bg-brand" />
+  const errorLine = error && <p className="mt-4 text-center text-[13px] font-medium text-[#FF8A6B]">{error}</p>;
 
-        <div className="mt-8 w-full rounded-control bg-white px-5 py-7 shadow-card">
-          <h1 className="mb-6 text-center font-sans text-[22px] font-medium text-ink">Sign in</h1>
-          {forgot ? (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!idOk(id)) {
-                  setError("Enter your email or phone number.");
-                  return;
-                }
-                setError("");
-                setForgot(false);
-              }}
-            >
-              <p className="text-center text-[14px] leading-relaxed text-ink-secondary">We will send a reset link to this email or number.</p>
-              <div className="relative mt-4">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-tertiary" />
-                <input value={id} onChange={(e) => { setId(e.target.value); setError(""); }} placeholder="Email or phone number" className={`${MOBILE_FIELD} pl-10 pr-3`} />
-              </div>
-              {error && <p className="mt-3 text-center text-[12.5px] font-medium text-danger">{error}</p>}
-              <Button type="submit" className="mt-4 w-full">
-                Send reset link <ArrowRight className="h-4 w-4" />
-              </Button>
-              <button type="button" onClick={() => { setForgot(false); setError(""); }} className="mt-3 w-full text-center text-[13px] font-medium text-ink-secondary">
-                Back to sign in
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={(e) => { e.preventDefault(); signIn(); }}>
-              <div className="relative">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-tertiary" />
-                <input value={id} onChange={(e) => { setId(e.target.value); setError(""); }} placeholder="Email or phone number" autoComplete="username" className={`${MOBILE_FIELD} pl-10 pr-3`} />
-              </div>
-              <div className="relative mt-4">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-tertiary" />
-                <input
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => { setPassword(e.target.value); setError(""); }}
-                  placeholder="Password"
-                  autoComplete="current-password"
-                  className={`${MOBILE_FIELD} pl-10 pr-11`}
-                />
-                <button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-tertiary">
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-              <div className="mt-5 flex items-center justify-between">
-                <button type="button" onClick={() => setKeep((v) => !v)} className="flex items-center gap-2 text-[12.5px] text-ink">
-                  <span className={`flex h-[18px] w-[18px] items-center justify-center rounded-[4px] ${keep ? "bg-brand" : "border border-[#D4D4D4] bg-white"}`}>
-                    {keep && (
-                      <svg viewBox="0 0 12 12" className="h-3 w-3 text-white" aria-hidden="true">
-                        <path d="M2.2 6.2 4.7 8.7 9.8 3.4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    )}
-                  </span>
-                  Keep me signed in
-                </button>
-                <button type="button" onClick={() => { setForgot(true); setError(""); }} className="text-[12.5px] font-medium text-brand">
-                  Forgot password?
-                </button>
-              </div>
-              {error && <p className="mt-3 text-center text-[12.5px] font-medium text-danger">{error}</p>}
-              <Button type="submit" className="mt-6 w-full">
-                Sign In <ArrowRight className="h-4 w-4" />
-              </Button>
-            </form>
-          )}
+  return forgot ? (
+    <LobbyScreen title="Reset password">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!idOk(id)) {
+            setError("Enter your email or phone number.");
+            return;
+          }
+          setError("");
+          setForgot(false);
+        }}
+      >
+        <p className="mb-5 text-center text-[14px] leading-relaxed text-white/75">We will send a reset link to this email or number.</p>
+        <LobbyLabel htmlFor="reset-id">Email or phone number</LobbyLabel>
+        <input id="reset-id" value={id} onChange={(e) => { setId(e.target.value); setError(""); }} placeholder="you@hotel.com" className={LOBBY_FIELD} />
+        {errorLine}
+        <LobbyButton type="submit" className="mt-6">Send reset link</LobbyButton>
+        <button type="button" onClick={() => { setForgot(false); setError(""); }} className="mt-4 w-full text-center text-[13.5px] font-medium text-white/70 hover:text-white">
+          Back to sign in
+        </button>
+      </form>
+    </LobbyScreen>
+  ) : (
+    <LobbyScreen title="Sign in">
+      <form onSubmit={(e) => { e.preventDefault(); signIn(); }}>
+        <LobbyLabel htmlFor="signin-id">Email or phone number</LobbyLabel>
+        <input id="signin-id" value={id} onChange={(e) => { setId(e.target.value); setError(""); }} placeholder="you@hotel.com" autoComplete="username" className={LOBBY_FIELD} />
+
+        <div className="mt-5">
+          <LobbyLabel htmlFor="signin-password">Password</LobbyLabel>
+          <div className="relative">
+            <input
+              id="signin-password"
+              type={showPassword ? "text" : "password"}
+              value={password}
+              onChange={(e) => { setPassword(e.target.value); setError(""); }}
+              placeholder="Your password"
+              autoComplete="current-password"
+              className={`${LOBBY_FIELD} pr-12`}
+            />
+            <button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((v) => !v)} className="absolute right-4 top-1/2 -translate-y-1/2 text-white/50 hover:text-white">
+              {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+            </button>
+          </div>
         </div>
-      </div>
-    </>
+
+        <div className="mt-6 flex items-center justify-between gap-3">
+          <LobbyCheckbox checked={keep} onChange={setKeep}>Keep me signed in</LobbyCheckbox>
+          <span className="shrink-0 text-[13.5px]"><LobbyLink onClick={() => { setForgot(true); setError(""); }}>Forgot password?</LobbyLink></span>
+        </div>
+        {errorLine}
+        <LobbyButton type="submit" className="mt-6">Sign in</LobbyButton>
+      </form>
+    </LobbyScreen>
   );
 }
 
@@ -267,7 +244,7 @@ export default function Login() {
       {wide && (
       <div className="flex h-full">
         <section className="relative h-full w-[46%] overflow-hidden">
-          <img src={heroBg} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />
+          <img src={heroBg} alt="" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: "50% 62%" }} />
           <div className="absolute inset-0 bg-gradient-to-r from-black/40 via-black/10 to-transparent" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/25" />
           <div className="relative flex h-full flex-col justify-between px-12 py-10 font-sans font-thin text-white xl:px-16 xl:py-14">

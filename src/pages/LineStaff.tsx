@@ -4,19 +4,17 @@ import { Topbar } from "../components/Topbar";
 import { LineStaffPrototype } from "../linestaff/screens";
 import { ManagerPrototype } from "../linestaff/manager";
 import { GuestLandingPrototype } from "../linestaff/guestLanding";
-import { GuestLandingGlassPrototype } from "../linestaff/guestLandingGlass";
 import { StaffLoginPrototype } from "../linestaff/staffLogin";
 import { HotelOnboardingPrototype } from "../linestaff/hotelOnboarding";
 import { EmailTemplatesPrototype } from "../linestaff/emailTemplates";
 
-type Tab = "line" | "manager" | "hotel" | "landing" | "landing-glass" | "signin" | "emails";
+type Tab = "line" | "manager" | "hotel" | "landing" | "signin" | "emails";
 
 const TABS: { key: Tab; label: string }[] = [
   { key: "line", label: "Line Staff" },
   { key: "manager", label: "Mid Manager" },
   { key: "hotel", label: "Hotel Admin" },
   { key: "landing", label: "Landing Page" },
-  { key: "landing-glass", label: "Landing Page (Glass)" },
   { key: "signin", label: "Sign in" },
   { key: "emails", label: "Email Templates" },
 ];
@@ -77,13 +75,12 @@ const INFO: Record<Tab, { title: string; blurb: string; flows: string[]; include
     title: "Guest Verification Landing",
     blurb: "What a guest sees after scanning the in-room QR code — verify the stay, then jump straight into WhatsApp with the AI Concierge.",
     flows: [
-      "Full name, phone number with country code, and room number",
-      "Consent checkbox linking to the Terms & Privacy Policy, required before sending the code",
-      "OTP verification — a 6-digit code sent to the guest's number",
-      "Connect on WhatsApp — opens a chat with the AI Concierge pre-filled with the guest's details",
-      "Confirmation screen while WhatsApp opens, with a way back to the form",
+      "Guest sign in over the hotel lobby photo: room number and last name as on the booking",
+      "Terms of Service and Privacy Policy checkbox, required before Continue",
+      "Welcome screen with the room confirmed, then Continue on WhatsApp opens a chat with the AI Concierge",
+      "Confirmation screen while WhatsApp opens, with a way back to sign in",
     ],
-    included: ["Works without an app install", "Consent and number verification captured before any messaging starts"],
+    included: ["Works without an app install", "Consent captured before any messaging starts"],
     excluded: ["Any hotel-staff functionality — this is guest-facing only"],
   },
   signin: {
@@ -110,17 +107,6 @@ const INFO: Record<Tab, { title: string; blurb: string; flows: string[]; include
     included: ["A copy-this-link fallback under every button", "Phone layout below 620px wide", "Production HTML in emails/templates/ in this repo"],
     excluded: ["Marketing and newsletter emails", "Guest WhatsApp messages"],
     excludedTitle: "Not covered",
-  },
-  "landing-glass": {
-    title: "Guest Verification Landing — Glass",
-    blurb: "A glassmorphic take on the same guest verification screen — a frosted, translucent card floating over the full photo background instead of a solid white sheet.",
-    flows: [
-      "Same form, OTP and WhatsApp-connect flow as the standard Landing Page",
-      "Frosted-glass card: translucent fill, blurred backdrop, soft white border",
-      "Translucent input fields that blur the photo behind them",
-    ],
-    included: ["Same validation and verification flow as the standard version"],
-    excluded: ["Any hotel-staff functionality — this is guest-facing only"],
   },
 };
 
@@ -154,7 +140,6 @@ export default function LineStaff() {
             {tab === "manager" && <ManagerPrototype />}
             {tab === "hotel" && <HotelOnboardingPrototype />}
             {tab === "landing" && <GuestLandingPrototype />}
-            {tab === "landing-glass" && <GuestLandingGlassPrototype />}
             {tab === "signin" && <StaffLoginPrototype />}
             {tab === "emails" && <EmailTemplatesPrototype />}
 
