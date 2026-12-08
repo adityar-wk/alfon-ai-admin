@@ -24,6 +24,7 @@ import { Button, Field, Select, Input } from "../components/ui";
 import { AUDIT, TASKS } from "../data/tasks";
 import { usePersona } from "../persona";
 import { ScopePicker } from "../components/ScopePicker";
+import { TEAM_PERF_COLS, teamPerfRows, teamPerfTotal } from "../data/teamPerformance";
 
 type Action = "view" | "generate" | "download";
 
@@ -71,9 +72,9 @@ const REPORTS: Report[] = [
   },
   {
     key: "team", title: "Team Performance Report", icon: Users, action: "generate",
-    desc: "Tasks completed, on-time rate, and workload by team member.",
-    cols: ["Staff", "Department", "Tasks", "On-time", "Avg time"],
-    rows: [["Sarah Ali", "Housekeeping", "42", "96%", "14 min"], ["David Kim", "Engineering", "35", "91%", "22 min"], ["Maria Lopez", "Guest Services", "38", "94%", "9 min"], ["James Wilson", "Front Desk", "51", "98%", "6 min"]],
+    desc: "On-time completion, time taken, delays, reopens, escalations and complaints by department.",
+    cols: TEAM_PERF_COLS,
+    rows: teamPerfRows(["Housekeeping", "Front Desk", "Room Service", "Engineering", "Concierge", "Guest Services", "Food & Beverage"]),
   },
   {
     key: "satisfaction", title: "Guest Satisfaction Report", icon: Star, action: "generate",
@@ -150,8 +151,9 @@ const fitPdf = (s: string, width: number, size: number) => {
 
 /** one-page-or-more PDF of the same rows the CSV uses, with no extra library */
 function downloadPdf(r: Report, rows: string[][], meta: string[]) {
-  const W = 595;
-  const H = 842;
+  const wide = r.cols.length >= 7;
+  const W = wide ? 842 : 595;
+  const H = wide ? 595 : 842;
   const M = 40;
   const colW = (W - M * 2) / Math.max(r.cols.length, 1);
   const pages: string[][] = [];
@@ -264,6 +266,12 @@ export default function Reports() {
   };
 
   const reportRows = active ? filterRows(active, applied) : [];
+  // Team Performance adds a combined row when more than one department is shown
+  const totalLabel = manager ? "Your departments" : appliedLabel === "All departments" ? "All departments" : "Selected departments";
+  const exportRows =
+    active?.key === "team" && reportRows.length > 1
+      ? [...reportRows, teamPerfTotal(totalLabel, reportRows.map((r) => r[0]))]
+      : reportRows;
   const meta = [`Period: ${niceDate(applied.from)} - ${niceDate(applied.to)}`, `Department: ${appliedLabel}`, `Generated for: ${scopeLabel}`];
   const rangeOk = !!filters.from && !!filters.to && filters.from <= filters.to && filters.depts.length > 0;
 
@@ -298,7 +306,7 @@ export default function Reports() {
       </main>
 
       {active && (
-        <Overlay onClose={() => setActive(null)} title={active.title} wide>
+        <Overlay onClose={() => setActive(null)} title={active.title} wide extraWide={active.cols.length >= 7}>
           <div className="border-b border-line bg-subtle/40 px-6 py-4">
             <div className="mb-2.5 flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-tertiary">Filters</span>
@@ -349,15 +357,15 @@ export default function Reports() {
               <span className="text-ink-tertiary">{reportRows.length} {reportRows.length === 1 ? "row" : "rows"}</span>
             </div>
             <div className="overflow-x-auto">
-              <ReportTable r={{ ...active, rows: reportRows }} />
+              <ReportTable r={{ ...active, rows: exportRows }} totalRow={exportRows.length > reportRows.length} />
             </div>
             {!reportRows.length && <p className="pt-4 text-center text-[13px] text-ink-tertiary">Nothing to report for this filter.</p>}
           </div>
           <div className="flex justify-end gap-2 border-t border-line px-6 py-3.5">
-            <Button variant="outline" onClick={() => { downloadPdf(active, reportRows, meta); flash("PDF downloaded"); }}>
+            <Button variant="outline" onClick={() => { downloadPdf(active, exportRows, meta); flash("PDF downloaded"); }}>
               <Download className="h-4 w-4" /> PDF
             </Button>
-            <Button onClick={() => { downloadCsv(active, reportRows, meta); flash("CSV downloaded"); }}>
+            <Button onClick={() => { downloadCsv(active, exportRows, meta); flash("CSV downloaded"); }}>
               <Download className="h-4 w-4" /> CSV
             </Button>
           </div>
@@ -373,7 +381,7 @@ export default function Reports() {
   );
 }
 
-function ReportTable({ r }: { r: Report }) {
+function ReportTable({ r, totalRow }: { r: Report; totalRow?: boolean }) {
   return (
     <div className="overflow-hidden rounded-[20px] border border-line/40 bg-white shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
       <table className="w-full text-left text-[13px]">
@@ -384,9 +392,9 @@ function ReportTable({ r }: { r: Report }) {
         </thead>
         <tbody>
           {r.rows.map((row, i) => (
-            <tr key={i} className="border-b border-line/50 last:border-0">
+            <tr key={i} className={`border-b border-line/50 last:border-0 ${totalRow && i === r.rows.length - 1 ? "bg-subtle/60 font-semibold" : ""}`}>
               {row.map((c, j) => (
-                <td key={j} className=" py-3.5 pl-6 pr-3">
+                <td key={j} className={`py-3.5 pl-6 pr-3 ${r.cols.length >= 7 ? "whitespace-nowrap" : ""}`}>
                   {r.cols[j] === "Status" ? (
                     <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[12px] font-medium ${c === "Completed" ? "bg-green-50 text-green-700" : c === "In progress" ? "bg-blue-50 text-blue-700" : "bg-amber-50 text-amber-700"}`}>{c}</span>
                   ) : c}
@@ -400,7 +408,7 @@ function ReportTable({ r }: { r: Report }) {
   );
 }
 
-function Overlay({ title, onClose, wide, children }: { title: string; onClose: () => void; wide?: boolean; children: React.ReactNode }) {
+function Overlay({ title, onClose, wide, extraWide, children }: { title: string; onClose: () => void; wide?: boolean; extraWide?: boolean; children: React.ReactNode }) {
   useEffect(() => {
     const h = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", h);
@@ -408,7 +416,7 @@ function Overlay({ title, onClose, wide, children }: { title: string; onClose: (
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" className={`flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ${wide ? "max-w-[880px]" : "max-w-[600px]"}`}>
+      <div role="dialog" className={`flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ${extraWide ? "max-w-[1040px]" : wide ? "max-w-[880px]" : "max-w-[600px]"}`}>
         <div className="flex items-center justify-between border-b border-line px-6 py-4">
           <h2 className="text-[16px] font-semibold text-ink">{title}</h2>
           <button onClick={onClose} aria-label="Close" className="rounded-md p-1 text-ink-tertiary hover:bg-subtle hover:text-ink">

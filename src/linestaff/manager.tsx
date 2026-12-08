@@ -11,6 +11,7 @@ import { DEPARTMENTS } from "../data/departments";
 import { useClock, formatClock, leftFromNow, secsFromMinutes } from "../data/attention";
 import { DetailRow, ProfileSection, GuestProfileScreen, GuestChatScreen, MessageGuestButton } from "./guestviews";
 import { pastel } from "../data/pastel";
+import { TEAM_PERF_COLS, teamPerfRows } from "../data/teamPerformance";
 import { NotificationSettingsScreen, SignedOutScreen } from "./profile";
 import { DEPTS, METRICS, COMPLAINT_DETAIL } from "../pages/Analytics";
 import { Donut } from "../components/Donut";
@@ -171,7 +172,7 @@ const REPORTS: { name: string; desc: string }[] = [
   { name: "Pre-Arrival Preference Report", desc: "Amenity preparation guide per arriving guest — dietary, minibar, room setup, and special requests." },
   { name: "Task Report", desc: "Breakdown of all tasks by department, status, and response time." },
   { name: "Complaint Report", desc: "Guest complaints logged, their category, and resolution status." },
-  { name: "Team Performance Report", desc: "Tasks completed, on-time rate, and workload by team member." },
+  { name: "Team Performance Report", desc: "On-time completion, time taken, delays, reopens, escalations and complaints by department." },
   { name: "Guest Satisfaction Report", desc: "Satisfaction scores and trends across the selected period." },
   { name: "SLA Breach Report", desc: "Tasks that missed their SLA escalation window, by department." },
   { name: "Response Time Report", desc: "Average and peak response times across departments and channels." },
@@ -1170,7 +1171,7 @@ export function ManagerPrototype() {
     const scoped = tasks.filter(() => reportDeptOk("Housekeeping"));
     const taskRow = (t: MTask) => [t.room, t.title, t.priority, t.status, t.owner ?? "Unassigned", Math.round(secsFromMinutes(t.slaLeft) / 60)];
     const taskHead = ["Room", "Task", "Priority", "Status", "Owner", "SLA left (min)"];
-    if (name === "Team Performance Report") return [...meta, ["Name", "Role"], ...(reportDeptOk("Housekeeping") ? STAFF.map((x) => [x.name, x.role]) : [])];
+    if (name === "Team Performance Report") return [...meta, TEAM_PERF_COLS, ...(reportDeptOk("Housekeeping") ? teamPerfRows(["Housekeeping"]) : [])];
     if (name === "Pre-Arrival Preference Report") return [...meta, ["Guest", "Room", "Arrival", "Preferences"], ...(reportDeptOk("Housekeeping") ? PRE_ARRIVAL_GUESTS.map((g) => [g.name, g.room, g.eta, g.prefs.map((p) => `${p.label}: ${p.value}`).join("; ")]) : [])];
     if (name === "Complaint Report") return [...meta, taskHead, ...scoped.filter((t) => t.complaint).map(taskRow)];
     if (name === "SLA Breach Report") return [...meta, taskHead, ...scoped.filter(isOverdue).map(taskRow)];
