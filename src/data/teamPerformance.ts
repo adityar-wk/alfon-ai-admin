@@ -25,9 +25,9 @@ const RAW: Record<string, Raw> = {
   Housekeeping: { tasks: 1281, completed: 1204, late: 52, completionMin: 27, delayMin: 14, reopened: 31, escalated: 48, conversations: 610, complaints: 24 },
   "Front Desk": { tasks: 691, completed: 655, late: 20, completionMin: 11, delayMin: 8, reopened: 9, escalated: 17, conversations: 402, complaints: 14 },
   "Room Service": { tasks: 802, completed: 760, late: 31, completionMin: 32, delayMin: 11, reopened: 14, escalated: 26, conversations: 455, complaints: 12 },
-  Engineering: { tasks: 426, completed: 390, late: 24, completionMin: 46, delayMin: 23, reopened: 19, escalated: 30, conversations: 244, complaints: 21 },
+  Engineering: { tasks: 426, completed: 390, late: 24, completionMin: 46, delayMin: 23, reopened: 19, escalated: 30, conversations: 244, complaints: 33 },
   Concierge: { tasks: 477, completed: 458, late: 12, completionMin: 21, delayMin: 9, reopened: 6, escalated: 10, conversations: 290, complaints: 5 },
-  "Guest Services": { tasks: 590, completed: 549, late: 24, completionMin: 24, delayMin: 12, reopened: 13, escalated: 22, conversations: 338, complaints: 19 },
+  "Guest Services": { tasks: 590, completed: 549, late: 24, completionMin: 24, delayMin: 12, reopened: 13, escalated: 22, conversations: 338, complaints: 27 },
   "Food & Beverage": { tasks: 686, completed: 631, late: 31, completionMin: 36, delayMin: 15, reopened: 17, escalated: 27, conversations: 374, complaints: 16 },
 };
 
@@ -46,6 +46,8 @@ const toRow = (label: string, r: Raw) => [
   pct(r.escalated, r.tasks),
   pct(r.complaints, r.conversations),
 ];
+
+export const deptRaw = (d: string): Raw | undefined => RAW[d];
 
 /** one row for each of the given departments that has data */
 export const teamPerfRows = (depts: string[]) => depts.filter((d) => RAW[d]).map((d) => toRow(d, RAW[d]));

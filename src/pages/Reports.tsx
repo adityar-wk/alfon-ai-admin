@@ -25,6 +25,7 @@ import { AUDIT, TASKS } from "../data/tasks";
 import { usePersona } from "../persona";
 import { ScopePicker } from "../components/ScopePicker";
 import { TEAM_PERF_COLS, teamPerfRows, teamPerfTotal } from "../data/teamPerformance";
+import { SAT_COLS, SAT_NOTES, satisfactionRows, satisfactionTotal } from "../data/guestSatisfaction";
 
 type Action = "view" | "generate" | "download";
 
@@ -37,6 +38,8 @@ type Report = {
   gmOnly?: boolean;
   cols: string[];
   rows: string[][];
+  /** small line shown below a column heading */
+  notes?: Record<string, string>;
 };
 
 const REPORTS: Report[] = [
@@ -78,9 +81,10 @@ const REPORTS: Report[] = [
   },
   {
     key: "satisfaction", title: "Guest Satisfaction Report", icon: Star, action: "generate",
-    desc: "Satisfaction scores and trends across the selected period.",
-    cols: ["Week", "Avg score", "Responses"],
-    rows: [["W1", "4.30", "182"], ["W2", "4.45", "201"], ["W3", "4.20", "176"], ["W4", "4.60", "214"], ["W5", "4.55", "198"], ["W6", "4.75", "223"]],
+    desc: "Complaints against total tasks by department, with a satisfaction level.",
+    cols: SAT_COLS,
+    notes: SAT_NOTES,
+    rows: satisfactionRows(["Housekeeping", "Front Desk", "Room Service", "Engineering", "Concierge", "Guest Services", "Food & Beverage"]),
   },
   {
     key: "breach", title: "SLA Breach Report", icon: ShieldAlert, action: "generate",
@@ -139,7 +143,7 @@ function saveBlob(blob: Blob, name: string) {
 
 function downloadCsv(r: Report, rows: string[][], meta: string[]) {
   const q = (c: string) => `"${c.replace(/"/g, '""')}"`;
-  const lines = [[r.title], ...meta.map((m) => [m]), [], r.cols, ...rows].map((row) => row.map(q).join(","));
+  const lines = [[r.title], ...meta.map((m) => [m]), [], r.cols.map((c) => (r.notes?.[c] ? `${c} (${r.notes[c].toLowerCase()})` : c)), ...rows].map((row) => row.map(q).join(","));
   saveBlob(new Blob([lines.join("\n")], { type: "text/csv" }), `${r.key}-report.csv`);
 }
 
@@ -151,7 +155,7 @@ const fitPdf = (s: string, width: number, size: number) => {
 
 /** one-page-or-more PDF of the same rows the CSV uses, with no extra library */
 function downloadPdf(r: Report, rows: string[][], meta: string[]) {
-  const wide = r.cols.length >= 7;
+  const wide = r.cols.length >= 7 || !!r.notes;
   const W = wide ? 842 : 595;
   const H = wide ? 595 : 842;
   const M = 40;
@@ -178,6 +182,10 @@ function downloadPdf(r: Report, rows: string[][], meta: string[]) {
       y -= 6;
     }
     r.cols.forEach((c, i) => txt("F2", 8, M + i * colW, y, fitPdf(c, colW - 8, 8)));
+    if (r.notes) {
+      y -= 10;
+      r.cols.forEach((c, i) => r.notes?.[c] && txt("F1", 7, M + i * colW, y, fitPdf(r.notes[c], colW - 8, 7), "0.45 0.45 0.45"));
+    }
     y -= 6;
     rule(y);
     y -= 16;
@@ -266,12 +274,11 @@ export default function Reports() {
   };
 
   const reportRows = active ? filterRows(active, applied) : [];
-  // Team Performance adds a combined row when more than one department is shown
+  // Team Performance and Guest Satisfaction add a combined row when more than one department is shown
   const totalLabel = manager ? "Your departments" : appliedLabel === "All departments" ? "All departments" : "Selected departments";
+  const totalOf = active?.key === "team" ? teamPerfTotal : active?.key === "satisfaction" ? satisfactionTotal : null;
   const exportRows =
-    active?.key === "team" && reportRows.length > 1
-      ? [...reportRows, teamPerfTotal(totalLabel, reportRows.map((r) => r[0]))]
-      : reportRows;
+    totalOf && reportRows.length > 1 ? [...reportRows, totalOf(totalLabel, reportRows.map((r) => r[0]))] : reportRows;
   const meta = [`Period: ${niceDate(applied.from)} - ${niceDate(applied.to)}`, `Department: ${appliedLabel}`, `Generated for: ${scopeLabel}`];
   const rangeOk = !!filters.from && !!filters.to && filters.from <= filters.to && filters.depts.length > 0;
 
@@ -387,7 +394,12 @@ function ReportTable({ r, totalRow }: { r: Report; totalRow?: boolean }) {
       <table className="w-full text-left text-[13px]">
         <thead>
           <tr className="bg-[#F4F4F5] text-[12px] uppercase tracking-wide text-[#6B7280]">
-            {r.cols.map((c) => <th key={c} className="py-3.5 pl-6 font-medium">{c}</th>)}
+            {r.cols.map((c) => (
+              <th key={c} className="py-3.5 pl-6 align-top font-medium">
+                {c}
+                {r.notes?.[c] && <span className="mt-0.5 block text-[10px] font-normal normal-case tracking-normal text-ink-tertiary">{r.notes[c]}</span>}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
@@ -397,6 +409,8 @@ function ReportTable({ r, totalRow }: { r: Report; totalRow?: boolean }) {
                 <td key={j} className={`py-3.5 pl-6 pr-3 ${r.cols.length >= 7 ? "whitespace-nowrap" : ""}`}>
                   {r.cols[j] === "Status" ? (
                     <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[12px] font-medium ${c === "Completed" ? "bg-green-50 text-green-700" : c === "In progress" ? "bg-blue-50 text-blue-700" : "bg-amber-50 text-amber-700"}`}>{c}</span>
+                  ) : r.cols[j] === "Satisfaction" && c !== "-" ? (
+                    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[12px] font-medium ${c === "High" ? "bg-green-50 text-green-700" : c === "Average" ? "bg-amber-50 text-amber-700" : "bg-red-50 text-red-600"}`}>{c}</span>
                   ) : c}
                 </td>
               ))}
