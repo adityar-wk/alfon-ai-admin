@@ -33,6 +33,7 @@ import { Card, Button, Field, Input, Select, Textarea, RoomNo, StatCard } from "
 import { TASKS, TASK_DEPTS, HELP_REQUESTS, AI_DRAFTS, logAudit, pendingHelpFor, resolveHelp, shortName, type Task, type Priority } from "../data/tasks";
 import { GUESTS } from "../data/guests";
 import { taskStatus, STATUS_PILL, statusPillClass, COMPLAINT_PILL, slaSecs, formatClock, useClock, slaColor, slaTotalSecs, SLA_TARGET, type TaskStatusLabel } from "../data/attention";
+import { AMOUNT_ERROR, OTHER, compOptions, compValue, money, parseAmount, useCompensationSettings } from "../data/compensation";
 import { SlaClock } from "../components/SlaClock";
 import { usePersona } from "../persona";
 import { ScopePicker } from "../components/ScopePicker";
@@ -693,7 +694,6 @@ function TaskWindow({
 
 type Panel = null | "reassign" | "support" | "note" | "escalate" | "override";
 
-const COMP_TYPES = ["Chocolate Cake — $10", "Fruit Platter — $10", "Date Box — $10", "Non-Alcoholic Sparkling Beverage — $10", "Prosecco — $20", "Champagne — $50", "Resort Credit — $500", "Resort Credit — $1,000", "Other"];
 const APPROVERS = ["Front Office Manager", "Duty Manager", "F&B Manager", "Guest Relations Manager", "Housekeeping Manager", "General Manager"];
 
 function SlaTimer({ task }: { task: Task }) {
@@ -796,6 +796,9 @@ function ManagerTaskWindow({
   const [voidReason, setVoidReason] = useState("");
   const [compType, setCompType] = useState("");
   const [compOther, setCompOther] = useState("");
+  const [compAmount, setCompAmount] = useState("");
+  const compSettings = useCompensationSettings();
+  const comp = compValue(compSettings, compType, compOther, compAmount);
   const [compReason, setCompReason] = useState("");
   const [compBy, setCompBy] = useState("");
   const [notesDraft, setNotesDraft] = useState(task.details ?? "");
@@ -987,7 +990,10 @@ function ManagerTaskWindow({
               <div className="mb-3 space-y-2">
                 {task.compensation.map((c, i) => (
                   <div key={i} className="rounded-lg bg-subtle px-3 py-2.5">
-                    <div className="text-[14px] font-medium text-ink">{c.type}</div>
+                    <div className="flex items-baseline justify-between gap-3 text-[14px] font-medium text-ink">
+                      <span>{c.type}</span>
+                      <span className="shrink-0">{money(c.amount, c.currency)}</span>
+                    </div>
                     <p className="text-[13px] leading-snug text-ink-secondary">{c.reason}</p>
                     <p className="mt-0.5 text-[11px] text-ink-tertiary">Approved by {c.approvedBy} · {c.time}</p>
                   </div>
@@ -999,14 +1005,21 @@ function ManagerTaskWindow({
                 <label className="text-xs font-medium text-ink-secondary">Compensation Type</label>
                 <Select className="mt-1" value={compType} onChange={(e) => setCompType(e.target.value)} disabled={closed}>
                   <option value="">Select compensation...</option>
-                  {COMP_TYPES.map((c) => <option key={c}>{c}</option>)}
+                  {compOptions(compSettings).map((c) => <option key={c}>{c}</option>)}
                 </Select>
               </div>
-              {compType === "Other" && (
-                <div>
-                  <label className="text-xs font-medium text-ink-secondary">What is the compensation?</label>
-                  <Input className="mt-1" value={compOther} onChange={(e) => setCompOther(e.target.value)} placeholder="e.g. Late check-out, spa voucher" disabled={closed} />
-                </div>
+              {compType === OTHER && (
+                <>
+                  <div>
+                    <label className="text-xs font-medium text-ink-secondary">What is the compensation?</label>
+                    <Input className="mt-1" value={compOther} onChange={(e) => setCompOther(e.target.value)} placeholder="e.g. Late check-out, spa voucher" disabled={closed} />
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-ink-secondary">Amount ({compSettings.currency})</label>
+                    <Input className="mt-1" inputMode="decimal" value={compAmount} onChange={(e) => setCompAmount(e.target.value)} placeholder="e.g. 50" disabled={closed} />
+                    {compAmount && !parseAmount(compAmount) && <p className="mt-1 text-[12px] text-red-600">{AMOUNT_ERROR}</p>}
+                  </div>
+                </>
               )}
               <div>
                 <label className="text-xs font-medium text-ink-secondary">Reason</label>
@@ -1026,14 +1039,14 @@ function ManagerTaskWindow({
                 </div>
               )}
               <button
-                disabled={closed || !compType || (compType === "Other" && !compOther.trim()) || !compReason.trim() || !compBy}
+                disabled={closed || !comp || !compReason.trim() || !compBy}
                 onClick={() => {
-                  const type = compType === "Other" ? `Other — ${compOther.trim()}` : compType;
+                  if (!comp) return;
                   onApply(
-                    { compensation: [...(task.compensation ?? []), { type, reason: compReason.trim(), approvedBy: compBy, time: "Just now" }] },
-                    "Compensation submitted", `${type} · approved by ${compBy}`, "Compensation submitted",
+                    { compensation: [...(task.compensation ?? []), { ...comp, reason: compReason.trim(), approvedBy: compBy, time: "Just now" }] },
+                    "Compensation submitted", `${comp.type} (${money(comp.amount, comp.currency)}) · approved by ${compBy}`, "Compensation submitted",
                   );
-                  setCompType(""); setCompOther(""); setCompReason(""); setCompBy("");
+                  setCompType(""); setCompOther(""); setCompAmount(""); setCompReason(""); setCompBy("");
                 }}
                 className="w-full rounded-lg bg-[#22C55E] py-2.5 font-display text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-px disabled:opacity-60 disabled:hover:translate-y-0"
               >

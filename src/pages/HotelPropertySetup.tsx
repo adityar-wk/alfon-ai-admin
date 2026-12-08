@@ -4,6 +4,7 @@ import { Topbar } from "../components/Topbar";
 import { SetupTabs } from "../components/SetupTabs";
 import { Page, Button, Field, Input, Select, PhoneInput } from "../components/ui";
 import { useGoNextStep } from "../data/onboarding";
+import { CURRENCIES, currencyLabel, setHotelCurrency, useCompensationSettings } from "../data/compensation";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -31,6 +32,7 @@ const LANGUAGES = [
 
 export default function HotelPropertySetup() {
   const goNext = useGoNextStep(1);
+  const { currency } = useCompensationSettings();
   const [languages, setLanguages] = useState<string[]>(["English"]);
   const [langQuery, setLangQuery] = useState("");
   const [langOpen, setLangOpen] = useState(false);
@@ -159,9 +161,16 @@ export default function HotelPropertySetup() {
             </Section>
 
             <Section title="Preferences">
-              <Field label="Time Zone" required hint="Set by Alfon when this hotel was added.">
-                <Locked value="(GMT-05:00) Eastern Time (US & Canada)" />
-              </Field>
+              <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+                <Field label="Time Zone" required hint="Set by Alfon when this hotel was added.">
+                  <Locked value="(GMT-05:00) Eastern Time (US & Canada)" />
+                </Field>
+                <Field label="Currency" required hint="Used for compensation amounts. Changing it does not convert amounts.">
+                  <Select value={currencyLabel(currency)} onChange={(e) => setHotelCurrency(e.target.value)}>
+                    {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
+                  </Select>
+                </Field>
+              </div>
             </Section>
           </div>
 

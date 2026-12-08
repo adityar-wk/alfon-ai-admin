@@ -6,6 +6,7 @@ import {
 import { Topbar } from "../../components/Topbar";
 import { Page, Card, Button, Field, Input, Select, Textarea, PhoneInput } from "../../components/ui";
 import { addSessionHotel, nextHotelId, type Hotel } from "../../data/hotels";
+import { CURRENCIES, setHotelCurrency } from "../../data/compensation";
 
 const STEPS = ["Hotel Details", "System Connections", "Review & Add"] as const;
 type Step = 0 | 1 | 2;
@@ -78,6 +79,8 @@ export default function AddHotel() {
       adminLoggedIn: false,
     };
     addSessionHotel(hotel);
+    // the new hotel admin sees the currency chosen here in Hotel Property
+    if (sendLink) setHotelCurrency(details.currency);
     const q = new URLSearchParams({ created: details.name });
     if (sendLink && details.adminEmail.trim()) q.set("email", details.adminEmail.trim());
     navigate(`/admin/hotels?${q.toString()}`);
@@ -131,7 +134,7 @@ export default function AddHotel() {
                     <Field label="City" required><Input value={details.city} onChange={set("city")} placeholder="e.g. Dubai" /></Field>
                     <Field label="Currency" required>
                       <Select value={details.currency} onChange={set("currency")}>
-                        {["AED (UAE Dirham)", "SAR (Saudi Riyal)", "USD (US Dollar)", "GBP (British Pound)", "QAR (Qatari Riyal)"].map((c) => <option key={c}>{c}</option>)}
+                        {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
                       </Select>
                     </Field>
                     <Field label="Time Zone" required>

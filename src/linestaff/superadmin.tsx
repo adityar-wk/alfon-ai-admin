@@ -13,6 +13,7 @@ import {
   PhoneFrame, HomeStat, Chips, SearchField, ScreenHeader, FloatingNav, ICON_BTN,
   CARD_SHADOW, Sheet, NotifRow, Avatar, useNav, useToast, TextField, SelectField, Label,
 } from "./mobile";
+import { CURRENCIES, currencyLabel } from "../data/compensation";
 
 const ME = PERSONAS.superadmin;
 const FILTERS = ["All", "Active", "Inactive", "Onboarding", "Needs review", "Draft"] as const;
@@ -533,11 +534,6 @@ const COUNTRY_SHORT: Record<string, string> = {
   Kuwait: "Kuwait", "United Kingdom": "UK", Philippines: "Philippines", Indonesia: "Indonesia", Switzerland: "Switzerland",
 };
 const PLACE_COUNTRY: Record<string, string> = Object.fromEntries(Object.entries(COUNTRY_SHORT).map(([country, short]) => [short, country]));
-const CURRENCIES = ["AED (UAE Dirham)", "SAR (Saudi Riyal)", "QAR (Qatari Riyal)", "OMR (Omani Rial)", "BHD (Bahraini Dinar)", "KWD (Kuwaiti Dinar)", "PHP (Philippine Peso)", "IDR (Indonesian Rupiah)", "CHF (Swiss Franc)", "GBP (British Pound)", "USD (US Dollar)"];
-const CURRENCY_FROM_CODE: Record<string, string> = {
-  AED: "AED (UAE Dirham)", SAR: "SAR (Saudi Riyal)", QAR: "QAR (Qatari Riyal)", OMR: "OMR (Omani Rial)", BHD: "BHD (Bahraini Dinar)",
-  KWD: "KWD (Kuwaiti Dinar)", PHP: "PHP (Philippine Peso)", IDR: "IDR (Indonesian Rupiah)", CHF: "CHF (Swiss Franc)", GBP: "GBP (British Pound)", USD: "USD (US Dollar)",
-};
 const TIME_ZONES = ["Asia/Dubai (GMT+4)", "Asia/Riyadh (GMT+3)", "Asia/Qatar (GMT+3)", "Asia/Muscat (GMT+4)", "Asia/Bahrain (GMT+3)", "Asia/Kuwait (GMT+3)", "Asia/Manila (GMT+8)", "Asia/Makassar (GMT+8)", "Europe/Zurich (GMT+1)", "Europe/London (GMT+0)"];
 const SETUP_REGIONS = ["Middle East", "Asia Pacific", "Europe", "North America"];
 const PROPERTY_TYPES = ["Resort", "Luxury Hotel", "Business Hotel", "Boutique Hotel", "Extended Stay"];
@@ -553,7 +549,7 @@ function draftFrom(h: Hotel): Draft {
     name: h.name,
     country: h.country ?? PLACE_COUNTRY[place] ?? COUNTRIES[0],
     city: h.city ?? cityPart ?? "",
-    currency: CURRENCIES.includes(h.currency) ? h.currency : (CURRENCY_FROM_CODE[h.currency] ?? CURRENCIES[0]),
+    currency: currencyLabel(h.currency),
     timeZone: TIME_ZONES.find((z) => z.startsWith(h.timeZone)) ?? TIME_ZONES[0],
     description: h.description ?? "",
     adminEmail: h.adminEmail ?? "",

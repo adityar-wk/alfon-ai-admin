@@ -28,6 +28,7 @@ import {
   sampleUnread,
   ManualTaskFields,
 } from "./mobile";
+import { money } from "../data/compensation";
 import { NewChatFlow } from "../components/NewChatFlow";
 import type { ChatGuest, NewChatResult } from "../data/newChat";
 import { chatGuestsFor, chatStatusOf } from "./newChatGuests";
@@ -911,7 +912,7 @@ export function ManagerPrototype() {
               <div className="mt-2 space-y-2">
                 {task.compensation.map((c, i) => (
                   <div key={i} className="rounded-xl bg-[#F6F6F8] p-3">
-                    <div className="text-[14px] font-medium text-ink">{c.type}</div>
+                    <div className="flex items-baseline justify-between gap-3 text-[14px] font-medium text-ink"><span>{c.type}</span><span className="shrink-0">{money(c.amount, c.currency)}</span></div>
                     <p className="text-[12px] text-ink-secondary">{c.reason}</p>
                     <p className="mt-0.5 text-[11px] text-ink-tertiary">Approved by {c.by}</p>
                   </div>
@@ -1411,8 +1412,8 @@ export function ManagerPrototype() {
             subtitle={`${task.title} · ${task.room}`}
             approvers={["Sophia Carter (General Manager)", "Duty Manager", "Daniel Reyes (Housekeeping Manager)"]}
             onClose={() => setCompOpen(false)}
-            onSubmit={(type, reason, by) => {
-              patch(task.id, { compensation: [...(task.compensation ?? []), { type, reason, by }] }, `Compensation given: ${type}`);
+            onSubmit={(comp, reason, by) => {
+              patch(task.id, { compensation: [...(task.compensation ?? []), { ...comp, reason, by }] }, `Compensation given: ${comp.type} (${money(comp.amount, comp.currency)})`);
               setCompOpen(false);
               flash("Compensation submitted");
             }}

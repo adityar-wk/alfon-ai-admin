@@ -4,6 +4,7 @@ import { useClock, secsFromMinutes, formatClock, slaState, SLA_COLOR } from "../
 import { TASK_DEPTS } from "../data/tasks";
 import { useEffect, useState, type ReactNode } from "react";
 import { AlertCircle, Search, DoorOpen, Signal, Wifi, BatteryFull, ChevronLeft, ChevronDown, X, Clock } from "lucide-react";
+import { AMOUNT_ERROR, OTHER, compOptions, compValue, parseAmount, useCompensationSettings, type CompValue } from "../data/compensation";
 
 /* ============================================================
    Shared mobile kit — used by the Line Staff, Mid Manager,
@@ -605,32 +606,32 @@ export function Fab({ onClick, label, icon: Icon }: { onClick: () => void; label
 }
 
 
-export const COMP_TYPES = [
-  "Chocolate Cake — $10", "Fruit Platter — $10", "Date Box — $10", "Non-Alcoholic Sparkling Beverage — $10",
-  "Prosecco — $20", "Champagne — $50", "Resort Credit — $500", "Resort Credit — $1,000",
-  "Other",
-];
-
-export function CompensationSheet({ subtitle, approvers, onClose, onSubmit }: { subtitle: string; approvers: string[]; onClose: () => void; onSubmit: (type: string, reason: string, by: string) => void }) {
+export function CompensationSheet({ subtitle, approvers, onClose, onSubmit }: { subtitle: string; approvers: string[]; onClose: () => void; onSubmit: (comp: CompValue, reason: string, by: string) => void }) {
   const [type, setType] = useState("");
   const [reason, setReason] = useState("");
   const [by, setBy] = useState("");
   const [other, setOther] = useState("");
+  const [amount, setAmount] = useState("");
+  const settings = useCompensationSettings();
+  const comp = compValue(settings, type, other, amount);
   return (
     <Sheet title="Guest compensation" onClose={onClose}>
       <p className="mb-3 text-[13px] text-ink-secondary">{subtitle}</p>
-      <SelectField value={type} onChange={setType} placeholder="Compensation type" options={COMP_TYPES} />
-      {type === "Other" && (
+      <SelectField value={type} onChange={setType} placeholder="Compensation type" options={compOptions(settings)} />
+      {type === OTHER && (
         <>
           <Label>What is the compensation?</Label>
           <TextField value={other} onChange={setOther} placeholder="e.g. Late check-out, spa voucher" />
+          <Label>Amount ({settings.currency})</Label>
+          <TextField value={amount} onChange={setAmount} placeholder="e.g. 50" />
+          {amount && !parseAmount(amount) && <p className="mt-1 px-1 text-[12px] text-red-600">{AMOUNT_ERROR}</p>}
         </>
       )}
       <Label>Reason</Label>
       <TextField rows={3} value={reason} onChange={setReason} placeholder="Why is this compensation being given?" />
       <Label>Approved by</Label>
       <SelectField value={by} onChange={setBy} placeholder="Select approver" options={approvers} />
-      <Button className="mt-5 w-full" disabled={!type || (type === "Other" && !other.trim()) || !reason.trim() || !by} onClick={() => onSubmit(type === "Other" ? `Other — ${other.trim()}` : type, reason.trim(), by)}>
+      <Button className="mt-5 w-full" disabled={!comp || !reason.trim() || !by} onClick={() => comp && onSubmit(comp, reason.trim(), by)}>
         Submit compensation
       </Button>
     </Sheet>

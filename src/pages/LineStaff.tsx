@@ -60,7 +60,7 @@ const INFO: Record<Tab, { title: string; blurb: string; flows: string[]; include
     title: "Hotel Admin · Setup",
     blurb: "The same phone as Line Staff and Mid Manager, for the hotel setup steps. Each step opens full screen, and Continue sits on the bottom edge.",
     flows: [
-      "Hotel setup lists the same open steps as the web: Hotel Property, Knowledge Base, Users and Roles, Departments & SLA, Rooms & QR, and WhatsApp & PMS",
+      "Hotel setup lists the same open steps as the web: Hotel Property, Knowledge Base, Users and Roles, Departments & SLA, Rooms & QR, WhatsApp & PMS, and Compensation",
       "A step is a row — icon, name, short description, and a chevron — the same list row as More on the other phones",
       "Hotel Property uses the phone text fields. The hotel name and time zone stay locked",
       "Knowledge Base is the list of uploaded files. Tap a file to open it on its own screen",

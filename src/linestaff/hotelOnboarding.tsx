@@ -19,6 +19,10 @@ import {
   useNav,
   useToast,
 } from "./mobile";
+import {
+  AMOUNT_ERROR, CURRENCIES, currencyLabel, deleteCompType, money, nameError, parseAmount, saveCompType, setAllowOther,
+  setHotelCurrency, useCompensationSettings,
+} from "../data/compensation";
 
 type Screen = { name: "steps" } | { name: "step"; id: number } | { name: "dept"; slug: string } | { name: "role"; id: string } | { name: "doc"; id: number };
 
@@ -86,6 +90,11 @@ export function HotelOnboardingPrototype() {
   const [city, setCity] = useState("Miami");
   const [phone, setPhone] = useState("+1 305 555 0123");
   const [mail, setMail] = useState("info@seaviewhotel.com");
+  const comp = useCompensationSettings();
+  /** the compensation type being added or edited */
+  const [compForm, setCompForm] = useState<{ id?: number; name: string; amount: string } | null>(null);
+  const compBadName = compForm ? nameError(compForm.name, compForm.id) : "";
+  const compFormAmount = compForm ? parseAmount(compForm.amount) : null;
 
   const backToSteps = () => nav.go({ name: "steps" });
 
@@ -154,6 +163,8 @@ export function HotelOnboardingPrototype() {
       <Label>Email</Label>
       <TextField value={mail} onChange={setMail} placeholder="Email" />
       <LockedValue label="Time zone" value="(GMT-05:00) Eastern Time" />
+      <Label>Currency</Label>
+      <SelectField value={currencyLabel(comp.currency)} onChange={(v) => v && setHotelCurrency(v)} placeholder="Currency" options={CURRENCIES} />
     </StepFrame>
   );
 
@@ -361,6 +372,32 @@ export function HotelOnboardingPrototype() {
     </StepFrame>
   );
 
+  const compensation = (
+    <StepFrame title="Compensation" onBack={backToSteps} onContinue={() => finish(8)}>
+      <p className="pt-4 text-[13px] leading-snug text-ink-secondary">What staff can log on complaint tasks. Amounts are in {currencyLabel(comp.currency)}.</p>
+      <div className="mt-2">
+        {comp.types.map((t) => (
+          <button key={t.id} onClick={() => setCompForm({ id: t.id, name: t.name, amount: String(t.amount) })} className="flex w-full items-center gap-3 border-b border-[#EEEEF1] py-4 text-left">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-medium text-ink">{t.name}</span>
+              <span className="mt-0.5 block text-[13px] text-ink-secondary">{money(t.amount, comp.currency)}</span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-ink-tertiary" />
+          </button>
+        ))}
+        {!comp.types.length && <p className="py-8 text-center text-[13px] text-ink-tertiary">No compensation types yet.</p>}
+      </div>
+      <button onClick={() => setCompForm({ name: "", amount: "" })} className="mt-4 block w-full text-center text-[13px] font-semibold text-brand">Add compensation</button>
+      <label className="mt-5 flex items-center justify-between gap-3 border-t border-[#EEEEF1] pt-4">
+        <span>
+          <span className="block text-[15px] font-medium text-ink">Allow “Other”</span>
+          <span className="mt-0.5 block text-[13px] text-ink-secondary">Staff type what they gave and its amount.</span>
+        </span>
+        <input type="checkbox" className="h-5 w-5 shrink-0 accent-brand" checked={comp.allowOther} onChange={(e) => setAllowOther(e.target.checked)} />
+      </label>
+    </StepFrame>
+  );
+
   const stepId = nav.cur.name === "step" ? nav.cur.id : null;
   const view = nav.cur.name === "steps" ? steps
     : nav.cur.name === "doc" ? docView
@@ -371,6 +408,7 @@ export function HotelOnboardingPrototype() {
     : stepId === 4 ? staff
     : stepId === 5 ? departments
     : stepId === 7 ? roomsView
+    : stepId === 8 ? compensation
     : connections;
 
   const reset = () => {
@@ -379,6 +417,7 @@ export function HotelOnboardingPrototype() {
     setInviteOpen(false);
     setQuery("");
     setRoomQuery("");
+    setCompForm(null);
   };
 
   return (
@@ -396,6 +435,33 @@ export function HotelOnboardingPrototype() {
                 finish(4);
               }}>Confirm</Button>
             </div>
+          </Sheet>
+        )}
+        {compForm && (
+          <Sheet title={compForm.id ? "Edit compensation" : "Add compensation"} onClose={() => setCompForm(null)}>
+            <Label>Name</Label>
+            <TextField value={compForm.name} onChange={(name) => setCompForm({ ...compForm, name })} placeholder="e.g. Champagne" />
+            {compForm.name && compBadName && <p className="mt-1 px-1 text-[12px] text-red-600">{compBadName}</p>}
+            <Label>Amount ({comp.currency})</Label>
+            <TextField value={compForm.amount} onChange={(amount) => setCompForm({ ...compForm, amount })} placeholder="e.g. 50" />
+            {compForm.amount && !compFormAmount && <p className="mt-1 px-1 text-[12px] text-red-600">{AMOUNT_ERROR}</p>}
+            <Button
+              className="mt-5 w-full disabled:opacity-40"
+              disabled={!!compBadName || !compFormAmount}
+              onClick={() => {
+                if (!compFormAmount) return;
+                saveCompType({ id: compForm.id, name: compForm.name, amount: compFormAmount });
+                setCompForm(null);
+                flash("Saved");
+              }}
+            >
+              Save
+            </Button>
+            {compForm.id && (
+              <button className="mt-3 block w-full text-center text-[13px] font-semibold text-red-600" onClick={() => { deleteCompType(compForm.id!); setCompForm(null); flash("Deleted"); }}>
+                Delete
+              </button>
+            )}
           </Sheet>
         )}
         {toast}

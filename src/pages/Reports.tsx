@@ -26,6 +26,7 @@ import { usePersona } from "../persona";
 import { ScopePicker } from "../components/ScopePicker";
 import { TEAM_PERF_COLS, teamPerfRows, teamPerfTotal } from "../data/teamPerformance";
 import { SAT_COLS, SAT_NOTES, satisfactionRows, satisfactionTotal } from "../data/guestSatisfaction";
+import { money } from "../data/compensation";
 
 type Action = "view" | "generate" | "download";
 
@@ -40,6 +41,8 @@ type Report = {
   rows: string[][];
   /** small line shown below a column heading */
   notes?: Record<string, string>;
+  /** long text columns: let cells wrap instead of running past the edge */
+  wrap?: boolean;
 };
 
 const REPORTS: Report[] = [
@@ -70,8 +73,9 @@ const REPORTS: Report[] = [
   {
     key: "compensation", title: "Compensation Report", icon: DollarSign, action: "generate",
     desc: "Compensation issued to guests with reason and approval trail.",
-    cols: ["Guest", "Room", "Reason", "Amount", "Approved by", "Status"],
-    rows: [["James Wilson", "2205", "AC outage", "$120", "Sophia Carter", "Completed"], ["Liam Anderson", "1802", "Plumbing issue", "$80", "Sophia Carter", "Completed"], ["Ava Thompson", "2501", "Noise", "$40", "Noah B.", "Not completed"], ["Emma Davis", "1608", "Late breakfast", "$25", "Sophia Carter", "Completed"], ["Robert Brown", "905", "Room not cleaned", "$60", "Noah B.", "Not completed"]],
+    cols: ["Guest", "Room", "Compensation", "Reason", "Amount", "Approved by", "Status"], wrap: true,
+    // earlier entries; compensation logged on tasks is added above these when the report opens
+    rows: [["James Wilson", "2205", "Other — Dinner voucher", "AC outage", "USD 120", "Sophia Carter", "Completed"], ["Liam Anderson", "1802", "Other — Spa voucher", "Plumbing issue", "USD 80", "Sophia Carter", "Completed"], ["Ava Thompson", "2501", "Other — Bar credit", "Noise", "USD 40", "Noah B.", "Not completed"], ["Emma Davis", "1608", "Other — Breakfast credit", "Late breakfast", "USD 25", "Sophia Carter", "Completed"]],
   },
   {
     key: "team", title: "Team Performance Report", icon: Users, action: "generate",
@@ -266,6 +270,12 @@ export default function Reports() {
         }).map((a) => [a.time, a.who, a.action, a.task, a.detail]),
       };
     }
+    if (r.key === "compensation") {
+      const logged = TASKS.flatMap((t) =>
+        (t.compensation ?? []).map((c) => [t.guest, t.room, c.type, c.reason, money(c.amount, c.currency), c.approvedBy, "Completed"]),
+      );
+      r = { ...r, rows: [...logged, ...r.rows] };
+    }
     const fresh = { from: daysAgo(6), to: daysAgo(0), depts: deptOptions };
     setFilters(fresh);
     setApplied(fresh);
@@ -406,7 +416,7 @@ function ReportTable({ r, totalRow }: { r: Report; totalRow?: boolean }) {
           {r.rows.map((row, i) => (
             <tr key={i} className={`border-b border-line/50 last:border-0 ${totalRow && i === r.rows.length - 1 ? "bg-subtle/60 font-semibold" : ""}`}>
               {row.map((c, j) => (
-                <td key={j} className={`py-3.5 pl-6 pr-3 ${r.cols.length >= 7 ? "whitespace-nowrap" : ""}`}>
+                <td key={j} className={`py-3.5 pl-6 pr-3 ${r.cols.length >= 7 && !r.wrap ? "whitespace-nowrap" : r.wrap && ["Amount", "Status"].includes(r.cols[j]) ? "whitespace-nowrap" : ""}`}>
                   {r.cols[j] === "Status" ? (
                     <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[12px] font-medium ${c === "Completed" ? "bg-green-50 text-green-700" : c === "In progress" ? "bg-blue-50 text-blue-700" : "bg-amber-50 text-amber-700"}`}>{c}</span>
                   ) : r.cols[j] === "Satisfaction" && c !== "-" ? (

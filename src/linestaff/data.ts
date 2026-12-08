@@ -35,7 +35,7 @@ export type MTask = {
   vip?: boolean;
   related?: string[];
   resolution?: string;
-  compensation?: { type: string; reason: string; by: string }[];
+  compensation?: { type: string; amount: number; currency: string; reason: string; by: string }[];
 };
 
 export type Presence = "Available" | "Busy";

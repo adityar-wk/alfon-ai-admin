@@ -35,6 +35,7 @@ import {
   sampleUnread,
   ManualTaskFields,
 } from "./mobile";
+import { money } from "../data/compensation";
 import { GuestProfileScreen, GuestChatScreen, MessageGuestButton, type ChatMsg } from "./guestviews";
 import { ProfileScreen, NotificationSettingsScreen, SignedOutScreen } from "./profile";
 
@@ -82,7 +83,7 @@ type Task = {
   created: string;
   staffNote?: string;
   dept?: string;
-  compensation?: { type: string; reason: string; by: string }[];
+  compensation?: { type: string; amount: number; currency: string; reason: string; by: string }[];
   escalatedTo?: "Supervisor" | "Mid Manager" | "Duty Manager";
   complaint?: boolean;
   assignedBy?: string;
@@ -664,7 +665,7 @@ export function LineStaffPrototype() {
               <div className="mt-2 space-y-2">
                 {active.compensation.map((c, i) => (
                   <div key={i} className="rounded-xl bg-[#F6F6F8] p-3">
-                    <div className="text-[14px] font-medium text-ink">{c.type}</div>
+                    <div className="flex items-baseline justify-between gap-3 text-[14px] font-medium text-ink"><span>{c.type}</span><span className="shrink-0">{money(c.amount, c.currency)}</span></div>
                     <p className="text-[12px] text-ink-secondary">{c.reason}</p>
                     <p className="mt-0.5 text-[11px] text-ink-tertiary">Approved by {c.by}</p>
                   </div>
@@ -813,8 +814,8 @@ export function LineStaffPrototype() {
             subtitle={`${active.title} · ${active.room}`}
             approvers={["Sarah Ali (Supervisor)", "Daniel Reyes (Housekeeping Manager)", "Duty Manager"]}
             onClose={() => setCompOpen(false)}
-            onSubmit={(type, reason, by) => {
-              setTasks((ts) => ts.map((t) => (t.id === active.id ? { ...t, compensation: [...(t.compensation ?? []), { type, reason, by }] } : t)));
+            onSubmit={(comp, reason, by) => {
+              setTasks((ts) => ts.map((t) => (t.id === active.id ? { ...t, compensation: [...(t.compensation ?? []), { ...comp, reason, by }] } : t)));
               setCompOpen(false);
               flash("Compensation submitted");
             }}

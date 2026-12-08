@@ -8,6 +8,7 @@ import StaffTeamManagement from "./pages/StaffTeamManagement";
 import DepartmentsSetup from "./pages/DepartmentsSetup";
 import DepartmentDetail from "./pages/DepartmentDetail";
 import RoomsQrSetup from "./pages/RoomsQrSetup";
+import CompensationSetup from "./pages/CompensationSetup";
 import ComponentDesign from "./pages/ComponentDesign";
 import AltPrototype from "./pages/AltPrototype";
 import NotificationSettings from "./pages/NotificationSettings";
@@ -50,6 +51,7 @@ export const router = createBrowserRouter([
       { path: "/onboarding/sla", element: <Navigate to="/onboarding/departments" replace /> },
       { path: "/onboarding/departments", element: <DepartmentsSetup onboarding /> },
       { path: "/onboarding/rooms-qr", element: <RoomsQrSetup onboarding /> },
+      { path: "/onboarding/compensation", element: <CompensationSetup /> },
       { path: "/onboarding/notifications", element: <NotificationSettings /> },
       { path: "/tasks", element: <Tasks /> },
       { path: "/team", element: <Team /> },

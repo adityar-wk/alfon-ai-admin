@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Building2, Plug, FileText, Users, LayoutGrid, QrCode } from "lucide-react";
+import { Building2, Plug, FileText, Users, LayoutGrid, QrCode, Gift } from "lucide-react";
 
 export type OnboardingStep = {
   id: number;
@@ -18,6 +18,7 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
   { id: 5, title: "Departments & SLA", desc: "Services, response times and the escalation path for each department.", to: "/onboarding/departments", icon: LayoutGrid, time: "15 min" },
   { id: 7, title: "Rooms & QR", desc: "Create rooms and generate guest QR codes.", to: "/onboarding/rooms-qr", icon: QrCode, time: "6 min" },
   { id: 2, title: "WhatsApp & PMS", desc: "Connect WhatsApp Business and your PMS.", to: "/onboarding/whatsapp-pms", icon: Plug, time: "10 min" },
+  { id: 8, title: "Compensation", desc: "Set the compensation staff can log and its amount.", to: "/onboarding/compensation", icon: Gift, time: "5 min" },
 ];
 
 const KEY = "alfon.onboardingProgress";
