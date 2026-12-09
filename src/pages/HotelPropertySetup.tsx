@@ -5,6 +5,7 @@ import { SetupTabs } from "../components/SetupTabs";
 import { Page, Button, Field, Input, Select, PhoneInput } from "../components/ui";
 import { useGoNextStep } from "../data/onboarding";
 import { CURRENCIES, currencyLabel, setHotelCurrency, useCompensationSettings } from "../data/compensation";
+import { CompensationEditor } from "../components/CompensationEditor";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -170,6 +171,14 @@ export default function HotelPropertySetup() {
                     {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
                   </Select>
                 </Field>
+              </div>
+
+              <div className="mt-6">
+                <CompensationEditor
+                  title="Compensation"
+                  titleClass="text-[14px]"
+                  description={<>The compensation categories staff can give guests, with their price in {currencyLabel(currency)}.</>}
+                />
               </div>
             </Section>
           </div>
