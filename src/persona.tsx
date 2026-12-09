@@ -77,7 +77,7 @@ export const PERSONAS: Record<PersonaKey, Persona> = {
 export const ADMIN_PREFIX = "/admin";
 
 /** Routes a Mid Manager does not have (setup, configuration, hotel-wide directories, other personas). */
-export const MID_BLOCKED = ["/onboarding", "/departments", "/settings", "/pre-arrival", "/team/roles", "/home", "/components"];
+export const MID_BLOCKED = ["/onboarding", "/departments", "/settings", "/pre-arrival", "/team/roles", "/home", "/components", "/activity-logs"];
 
 /** personas whose sidebar profile opens /my-settings (Super Admin's opens its own /admin/settings) */
 export const HAS_MY_SETTINGS: PersonaKey[] = ["gm", "mid", "hoteladmin"];

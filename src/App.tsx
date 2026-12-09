@@ -21,6 +21,7 @@ import Team from "./pages/Team";
 import RolesPermissions from "./pages/RolesPermissions";
 import Analytics from "./pages/Analytics";
 import Reports from "./pages/Reports";
+import ActivityLogs from "./pages/ActivityLogs";
 import DepartmentDashboard from "./pages/DepartmentDashboard";
 import Tasks from "./pages/Tasks";
 import Home from "./pages/Home";
@@ -66,6 +67,7 @@ export const router = createBrowserRouter([
       { path: "/settings/rooms-qr", element: <RoomsQrSetup /> },
       { path: "/analytics", element: <Analytics /> },
       { path: "/reports", element: <Reports /> },
+      { path: "/activity-logs", element: <ActivityLogs /> },
       { path: "/department", element: <DepartmentDashboard /> },
       { path: "/my-settings", element: <MySettings /> },
       { path: "/line-staff", element: <LineStaff /> },

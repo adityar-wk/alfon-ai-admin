@@ -21,6 +21,7 @@ import {
   Building2 as HotelIcon,
   LayoutTemplate,
   FlaskConical,
+  History,
 } from "lucide-react";
 import { Logo } from "./Logo";
 import { PERSONAS, settingsPath, usePersona, type PersonaKey } from "../persona";
@@ -47,6 +48,7 @@ const GM_NAV: Item[] = [
   { label: "Team", to: "/team", icon: Users, match: "/team" },
   { label: "Analytics", to: "/analytics", icon: BarChart3 },
   { label: "Reports", to: "/reports", icon: FileText },
+  { label: "Activity Logs", to: "/activity-logs", icon: History },
   { label: "Settings", to: "/onboarding", icon: Settings, match: ["/settings", "/departments"] },
   { label: "Mobile App", to: "/line-staff", icon: Smartphone },
   { label: "Login", to: "/login", icon: LogIn },
