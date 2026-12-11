@@ -677,7 +677,7 @@ export default function ComponentDesign() {
 
           <Section id="m-chips" title="Chips & segmented" note="Grey pills under the search bar; the active chip is brand orange.">
             <div className="space-y-6">
-              <Phone><div className="-mx-6 py-1"><Chips flat items={["All", "Unread", "Complaints", "Open requests", "Pre-arrival"] as const} active={chip as "All"} onChange={setChip} /></div></Phone>
+              <Phone><div className="-mx-6 py-1"><Chips flat items={["All", "Pre-Arrival", "In-House", "Checked Out"] as const} active={chip as "All"} onChange={setChip} /></div></Phone>
               <Phone grey><Segmented items={["Tasks", "Team", "Rooms"] as const} active={seg as "Tasks"} onChange={setSeg} /></Phone>
             </div>
           </Section>

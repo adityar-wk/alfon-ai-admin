@@ -34,7 +34,7 @@ const INFO: Record<Tab, { title: string; blurb: string; flows: string[]; include
       "Task details → Need help (escalate to your supervisor or the Duty Manager, or reassign) or Mark complete",
       "Bell → Notifications",
       "Tasks page: + button (top right, after the bell) → Create Manual Task, same form as web (room is required, guest is optional, what needs to be done, department, optional details); the task is created unassigned",
-      "Chats: filter chips All / Unread / Complaints / Open requests / Pre-arrival (same set as the Mid Manager) — tap a chat to reply (take over from ALFON AI), tap the avatar for the guest profile",
+      "Chats: filter chips All / Pre-Arrival / In-House / Checked Out (same set as the Mid Manager and the Guests page), with the same stay-stage pill on each chat — tap a chat to reply (take over from ALFON AI), tap the avatar for the guest profile",
       "Guest profile: edit preferences and add notes. More (bottom nav): name, role, notification settings, sign out",
     ],
     included: ["SLA timer on every task", "Room, guest and preference details", "Escalate to supervisor when blocked", "Manual task creation"],

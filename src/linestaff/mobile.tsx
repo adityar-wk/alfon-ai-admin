@@ -314,12 +314,11 @@ const CHAT_TIMES = ["19:45", "19:12", "18:30", "17:05", "15:48", "Yesterday", "M
 export const sampleUnread = (name: string) => [2, 0, 1, 0, 0, 3][name.split("").reduce((a, c) => a + c.charCodeAt(0), 0) % 6];
 export const chatTime = (name: string) => CHAT_TIMES[name.split("").reduce((a, c) => a + c.charCodeAt(0), 0) % CHAT_TIMES.length];
 
-export type ChatStatus = "Active" | "Pending" | "Pre-Arrival" | "Resolved";
+export type ChatStatus = "Pre-Arrival" | "In-House" | "Checked Out";
 const CHAT_STATUS_STYLE: Record<ChatStatus, { bg: string; color: string }> = {
-  Active: { bg: "#FFF4F0", color: "#E8623A" },
-  Pending: { bg: "#FFFBEB", color: "#D97706" },
   "Pre-Arrival": { bg: "#EFF6FF", color: "#2563EB" },
-  Resolved: { bg: "#F5F5F5", color: "#9CA3AF" },
+  "In-House": { bg: "#F0FDF4", color: "#16A34A" },
+  "Checked Out": { bg: "#F5F5F5", color: "#6B7280" },
 };
 
 export function ChatRow({

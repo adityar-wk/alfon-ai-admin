@@ -18,17 +18,19 @@ import { sampleUnread } from "../linestaff/mobile";
 
 const CARD = "rounded-card border border-line/60 bg-white shadow-card";
 
-const chip = (status: string) =>
-  status === "Checked Out"
-    ? { text: "Resolved", cls: "bg-[#F0FDF4] text-[#22C55E]" }
-    : status === "Arriving"
-      ? { text: "Pre-Arrival", cls: "bg-blue-50 text-blue-600" }
-      : null;
+// the chat list uses the same three stay stages as the Guests page
+const STAGE_OF: Record<Guest["status"], "Pre-Arrival" | "In-House" | "Checked Out"> = { Arriving: "Pre-Arrival", "In House": "In-House", "Checked Out": "Checked Out" };
+const STAGE_PILL = {
+  "Pre-Arrival": "bg-blue-50 text-blue-600",
+  "In-House": "bg-[#F0FDF4] text-[#22C55E]",
+  "Checked Out": "bg-[#F5F5F5] text-[#6B7280]",
+} as const;
+const chip = (status: Guest["status"]) => ({ text: STAGE_OF[status], cls: STAGE_PILL[STAGE_OF[status]] });
 
 const ORPHAN_ID = 1000;
 const hasComplaint = (name: string) => TASKS.some((t) => t.guest === name && t.tag === "Complaint" && t.status !== "Completed" && t.status !== "Void");
-const CHAT_FILTERS = ["All", "Active", "Resolved", "Pre-Arrival"] as const;
-const chatFilterOf = (status: string) => (status === "Checked Out" ? "Resolved" : status === "Arriving" ? "Pre-Arrival" : "Active");
+const CHAT_FILTERS = ["All", "Pre-Arrival", "In-House", "Checked Out"] as const;
+const chatFilterOf = (status: Guest["status"]) => STAGE_OF[status];
 
 const clock = (mins: number) => `${Math.floor(mins / 60) % 12 || 12}:${String(mins % 60).padStart(2, "0")} ${mins < 720 ? "AM" : "PM"}`;
 
@@ -200,11 +202,11 @@ export default function GuestChats() {
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-display text-[14px] font-semibold text-ink">{g.name}</span>
-                        <span className="mt-0.5 block text-[12px] text-brand">Room {g.room}</span>
-                        <span className="mt-1 flex items-center gap-2">
-                          <span className="min-w-0 flex-1 truncate text-[12px] text-ink-secondary">{lm ? msgPreview(lm) : "No messages yet"}</span>
-                          {c && <span className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-medium ${c.cls}`}>{c.text}</span>}
+                        <span className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap">
+                          <span className="shrink-0 text-[12px] text-brand">Room {g.room}</span>
+                          <span className={`shrink-0 rounded-full px-1.5 py-px text-[10px] font-medium ${c.cls}`}>{c.text}</span>
                         </span>
+                        <span className="mt-1 block truncate text-[12px] text-ink-secondary">{lm ? msgPreview(lm) : "No messages yet"}</span>
                       </span>
                       <span className="flex shrink-0 flex-col items-end justify-between gap-1.5 self-stretch py-0.5">
                         <span className={`text-[11px] ${unread ? "font-bold text-brand" : "text-ink-tertiary"}`}>{lm?.time ?? ""}</span>

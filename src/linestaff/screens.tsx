@@ -2,7 +2,7 @@ import { Button } from "../components/ui";
 import { Logo } from "../components/Logo";
 import { useEffect, useMemo, useState } from "react";
 import { Bell, ChevronRight, Plus, BedDouble, User, Building2, ChevronLeft, ArrowUpRight, Clock, AlertTriangle, ClipboardCheck, LayoutGrid, CheckSquare, MessageSquare, Search, Send, UserCog } from "lucide-react";
-import { PRE_ARRIVAL_GUESTS } from "./data";
+import { PRE_ARRIVAL_GUESTS, CHECKED_OUT_GUESTS } from "./data";
 import { NewChatFlow } from "../components/NewChatFlow";
 import type { ChatGuest, NewChatResult } from "../data/newChat";
 import { chatGuestsFor, chatStatusOf } from "./newChatGuests";
@@ -54,7 +54,7 @@ function MoreNavIcon({ className }: { className?: string }) {
   );
 }
 
-const CHAT_FILTERS = ["All", "Unread", "Complaints", "Open requests", "Pre-arrival"] as const;
+const CHAT_FILTERS = ["All", "Pre-Arrival", "In-House", "Checked Out"] as const;
 const TASK_FILTERS = ["All", "Unassigned", "At Risk", "Overdue", "Completed"] as const;
 
 type HelpKind = "escalate" | "escalateDuty" | "reassign";
@@ -294,6 +294,7 @@ export function LineStaffPrototype() {
     return Array.from(map.values());
   }, [tasks]);
   const preArrival = (name: string) => PRE_ARRIVAL_GUESTS.find((g) => g.name === name && !guests.some((x) => x.name === name));
+  const checkedOut = (name: string) => CHECKED_OUT_GUESTS.find((g) => g.name === name && !guests.some((x) => x.name === name));
   const seedThread = (g: { title: string; room: string }): ChatMsg[] => [
     { from: "guest", text: `Hello, could you help with this? ${g.title} for ${g.room}.` },
     { from: "ai", text: "Thanks for letting us know — I've passed this to housekeeping and they're on it." },
@@ -302,28 +303,29 @@ export function LineStaffPrototype() {
     if (chat[name]) return chat[name];
     const pre = preArrival(name);
     if (pre) return [{ from: "guest" as const, text: pre.notes }, { from: "ai" as const, text: "Thanks for letting us know — I've flagged this to the team." }];
-    if (newGuests.some((g) => g.name === name)) return [];
+    if (newGuests.some((g) => g.name === name) || checkedOut(name)) return [];
     return seedThread(guests.find((g) => g.name === name) ?? { title: "a request", room: "my room" });
   };
   const guestQ = guestQuery.trim().toLowerCase();
-  const guestsFiltered = guests
-    .filter((g) => {
-      if (guestFilter === "Pre-arrival") return false;
-      if (guestFilter === "Unread" && !sampleUnread(g.name)) return false;
-      if (guestFilter === "Complaints" && !g.complaint) return false;
-      if (guestFilter === "Open requests" && !g.open) return false;
-      return `${g.name} ${g.room}`.toLowerCase().includes(guestQ);
-    })
-    .sort((a, b) => Number(b.complaint) - Number(a.complaint) || Number(b.open) - Number(a.open) || a.name.localeCompare(b.name));
-  const preArrivalFiltered = guestFilter === "All" || guestFilter === "Pre-arrival" || guestFilter === "Unread"
+  const guestsFiltered = guestFilter === "All" || guestFilter === "In-House"
+    ? guests
+        .filter((g) => `${g.name} ${g.room}`.toLowerCase().includes(guestQ))
+        .sort((a, b) => Number(b.complaint) - Number(a.complaint) || Number(b.open) - Number(a.open) || a.name.localeCompare(b.name))
+    : [];
+  const preArrivalFiltered = guestFilter === "All" || guestFilter === "Pre-Arrival"
     ? PRE_ARRIVAL_GUESTS
-        .filter((g) => !guests.some((x) => x.name === g.name) && (!guestQ || g.name.toLowerCase().includes(guestQ)) && (guestFilter !== "Unread" || sampleUnread(g.name) > 0))
-        .slice(0, guestFilter === "Pre-arrival" ? 10 : 3)
+        .filter((g) => !guests.some((x) => x.name === g.name) && (!guestQ || g.name.toLowerCase().includes(guestQ)))
+        .slice(0, guestFilter === "Pre-Arrival" ? 10 : 3)
+    : [];
+  const checkedOutFiltered = guestFilter === "All" || guestFilter === "Checked Out"
+    ? CHECKED_OUT_GUESTS
+        .filter((g) => !guests.some((x) => x.name === g.name) && (!guestQ || `${g.name} ${g.room}`.toLowerCase().includes(guestQ)))
+        .slice(0, guestFilter === "Checked Out" ? 10 : 3)
     : [];
   const startNewChat = (r: NewChatResult) => {
     setNewChatOpen(false);
     if (r.kind === "existing") {
-      const known = guests.some((g) => g.name === r.guest.name) || !!preArrival(r.guest.name);
+      const known = guests.some((g) => g.name === r.guest.name) || !!preArrival(r.guest.name) || !!checkedOut(r.guest.name);
       if (!known) setNewGuests((l) => (l.some((x) => x.name === r.guest.name) ? l : [...l, r.guest]));
       nav.push({ name: "guestChat", id: r.guest.name });
       return;
@@ -332,7 +334,7 @@ export function LineStaffPrototype() {
     setNewGuests((l) => (l.some((x) => x.name === r.name) ? l : [...l, created]));
     nav.push({ name: "guestChat", id: r.name });
   };
-  const newGuestsShown = guestFilter === "All" ? newGuests.filter((g) => !guestQ || `${g.name} ${g.room}`.toLowerCase().includes(guestQ)) : [];
+  const newGuestsShown = newGuests.filter((g) => (guestFilter === "All" || chatStatusOf(g.stage) === guestFilter) && (!guestQ || `${g.name} ${g.room}`.toLowerCase().includes(guestQ)));
   const NewChatSheet = newChatOpen && (
     <NewChatFlow layout="sheet" guests={chatGuestsFor(guests, newGuests)} onClose={() => setNewChatOpen(false)} onStart={startNewChat} />
   );
@@ -519,7 +521,7 @@ export function LineStaffPrototype() {
                 tone={g.complaint ? "bg-red-50 text-red-600" : undefined}
                 complaint={g.complaint}
                 unread={unread || sampleUnread(g.name)}
-                status={!g.open ? "Resolved" : g.complaint || (unread || sampleUnread(g.name)) > 0 ? "Pending" : "Active"}
+                status="In-House"
                 onAvatar={() => nav.push({ name: "guestProfile", id: g.name })}
                 onOpen={() => nav.push({ name: "guestChat", id: g.name })}
               />
@@ -539,6 +541,18 @@ export function LineStaffPrototype() {
               onOpen={() => nav.push({ name: "guestChat", id: g.name })}
             />
           ))}
+          {checkedOutFiltered.map((g) => (
+            <ChatRow
+              key={`out-${g.name}`}
+              name={g.name}
+              room={g.room}
+              status="Checked Out"
+              tone="bg-subtle text-ink-secondary"
+              preview={`Checked out ${g.checkOut}`}
+              onAvatar={() => nav.push({ name: "guestProfile", id: g.name })}
+              onOpen={() => nav.push({ name: "guestChat", id: g.name })}
+            />
+          ))}
           {newGuestsShown.map((g) => (
             <ChatRow
               key={`new-${g.name}`}
@@ -551,7 +565,7 @@ export function LineStaffPrototype() {
               onOpen={() => nav.push({ name: "guestChat", id: g.name })}
             />
           ))}
-          {!guestsFiltered.length && !preArrivalFiltered.length && !newGuestsShown.length && <p className="rounded-2xl bg-white p-6 text-center text-[13px] text-ink-tertiary">No guests match.</p>}
+          {!guestsFiltered.length && !preArrivalFiltered.length && !checkedOutFiltered.length && !newGuestsShown.length && <p className="rounded-2xl bg-white p-6 text-center text-[13px] text-ink-tertiary">No guests match.</p>}
         </div>
       </div>
       {lsNav}
@@ -564,7 +578,7 @@ export function LineStaffPrototype() {
   const GuestChat = chatName && (
     <GuestChatScreen
       name={chatName}
-      room={guests.find((g) => g.name === chatName)?.room ?? preArrival(chatName)?.room ?? newGuests.find((g) => g.name === chatName)?.room ?? ""}
+      room={guests.find((g) => g.name === chatName)?.room ?? preArrival(chatName)?.room ?? checkedOut(chatName)?.room ?? newGuests.find((g) => g.name === chatName)?.room ?? ""}
       roomType={guests.find((g) => g.name === chatName)?.roomType ?? preArrival(chatName)?.roomType}
       thread={threadOf(chatName)}
       manual={!!manual[chatName]}

@@ -58,7 +58,7 @@ const DEFAULT_SLA = 40;
 type EscFilter = (typeof ESC_FILTERS)[number];
 const ROLE_FILTERS = ["All", "Supervisor", "Line Staff"] as const;
 type RoleFilter = (typeof ROLE_FILTERS)[number];
-const GUEST_FILTERS = ["All", "Unread", "Complaints", "Open requests", "Pre-arrival"] as const;
+const GUEST_FILTERS = ["All", "Pre-Arrival", "In-House", "Checked Out"] as const;
 type GuestFilter = (typeof GUEST_FILTERS)[number];
 const ROSTER_STAGE_FILTERS = ["All", "In-house", "Pre-arrival", "Checked out"] as const;
 type RosterStage = (typeof ROSTER_STAGE_FILTERS)[number];
@@ -399,13 +399,8 @@ export function ManagerPrototype() {
   const unreadChats = guestsSorted.filter((g) => sampleUnread(g.name) > 0).length;
   const guestsFiltered = useMemo(() => {
     const q = guestQuery.trim().toLowerCase();
-    return guestsSorted.filter((g) => {
-      if (guestFilter === "Pre-arrival") return false;
-      if (guestFilter === "Unread" && !sampleUnread(g.name)) return false;
-      if (guestFilter === "Complaints" && !g.complaint) return false;
-      if (guestFilter === "Open requests" && !g.items.some(isOpen)) return false;
-      return !q || `${g.name} ${g.room}`.toLowerCase().includes(q);
-    });
+    if (guestFilter !== "All" && guestFilter !== "In-House") return [];
+    return guestsSorted.filter((g) => !q || `${g.name} ${g.room}`.toLowerCase().includes(q));
   }, [guestsSorted, guestFilter, guestQuery]);
   const rosterFiltered = useMemo(() => {
     const q = rosterQuery.trim().toLowerCase();
@@ -432,7 +427,8 @@ export function ManagerPrototype() {
   const guestName = cur.name === "guestDetail" || cur.name === "guestProfile" ? cur.id : undefined;
   const guestEntry = guestName ? guestMap.get(guestName) : undefined;
   const preGuest = guestName && !guestEntry ? PRE_ARRIVAL_GUESTS.find((g) => g.name === guestName) : undefined;
-  const newEntry = guestName && !guestEntry && !preGuest ? newGuests.find((g) => g.name === guestName) : undefined;
+  const outGuest = guestName && !guestEntry && !preGuest ? CHECKED_OUT_GUESTS.find((g) => g.name === guestName) : undefined;
+  const newEntry = guestName && !guestEntry && !preGuest && !outGuest ? newGuests.find((g) => g.name === guestName) : undefined;
   const chatSeed = guestEntry?.convo ?? preGuest?.notes;
   const seedGuestChat = () => (chatSeed && chatSeed !== "—" ? [{ from: "guest" as const, text: chatSeed }, { from: "ai" as const, text: "Thanks for letting us know — I've flagged this to the team." }] : []);
   const guestThread = guestName ? chat[guestName] ?? seedGuestChat() : [];
@@ -745,6 +741,14 @@ export function ManagerPrototype() {
   );
 
   /* ---------- guest communication ---------- */
+  const chatQ = guestQuery.trim().toLowerCase();
+  const preRows = guestFilter === "All" || guestFilter === "Pre-Arrival"
+    ? PRE_ARRIVAL_GUESTS.filter((g) => !chatQ || g.name.toLowerCase().includes(chatQ)).slice(0, guestFilter === "Pre-Arrival" ? 10 : 3)
+    : [];
+  const outRows = guestFilter === "All" || guestFilter === "Checked Out"
+    ? CHECKED_OUT_GUESTS.filter((g) => !chatQ || `${g.name} ${g.room}`.toLowerCase().includes(chatQ)).slice(0, guestFilter === "Checked Out" ? 10 : 3)
+    : [];
+  const newRows = newGuests.filter((g) => (guestFilter === "All" || chatStatusOf(g.stage) === guestFilter) && (!chatQ || `${g.name} ${g.room}`.toLowerCase().includes(chatQ)));
   const Guests = shell("guests", (
     <>
       <div className="sticky top-0 z-10 border-b border-[#F0F0F0] bg-white pb-3">
@@ -777,50 +781,57 @@ export function ManagerPrototype() {
             tone={g.complaint ? "bg-red-50 text-red-600" : undefined}
             complaint={!!g.complaint}
             unread={sampleUnread(g.name)}
-            status={g.complaint || sampleUnread(g.name) > 0 ? "Pending" : "Active"}
+            status="In-House"
             onOpen={() => nav.push({ name: "guestDetail", id: g.name })}
           />
         ))}
-        {(guestFilter === "All" || guestFilter === "Pre-arrival" || guestFilter === "Unread") && PRE_ARRIVAL_GUESTS
-          .filter((g) => (!guestQuery.trim() || g.name.toLowerCase().includes(guestQuery.trim().toLowerCase())) && (guestFilter !== "Unread" || sampleUnread(g.name) > 0))
-          .slice(0, guestFilter === "Pre-arrival" ? 10 : 3)
-          .map((g) => (
-            <ChatRow
-              key={`pre-${g.name}`}
-              name={g.name}
-              room={g.room || "Room TBC"}
-              roomType={g.roomType}
-              status="Pre-Arrival"
-              tone="bg-subtle text-ink-secondary"
-              preview={g.notes}
-              unread={sampleUnread(g.name)}
-              onOpen={() => nav.push({ name: "guestDetail", id: g.name })}
-            />
-          ))}
-        {guestFilter === "All" && newGuests
-          .filter((g) => !guestQuery.trim() || `${g.name} ${g.room}`.toLowerCase().includes(guestQuery.trim().toLowerCase()))
-          .map((g) => (
-            <ChatRow
-              key={`new-${g.name}`}
-              name={g.name}
-              room={g.room}
-              status={chatStatusOf(g.stage)}
-              tone="bg-subtle text-ink-secondary"
-              preview={(chat[g.name] ?? []).length ? chat[g.name][chat[g.name].length - 1].text : "No messages yet"}
-              onOpen={() => nav.push({ name: "guestDetail", id: g.name })}
-            />
-          ))}
-        {!guestsFiltered.length && <p className="rounded-2xl bg-white p-6 text-center text-[13px] text-ink-tertiary">No guests match.</p>}
+        {preRows.map((g) => (
+          <ChatRow
+            key={`pre-${g.name}`}
+            name={g.name}
+            room={g.room || "Room TBC"}
+            roomType={g.roomType}
+            status="Pre-Arrival"
+            tone="bg-subtle text-ink-secondary"
+            preview={g.notes}
+            unread={sampleUnread(g.name)}
+            onOpen={() => nav.push({ name: "guestDetail", id: g.name })}
+          />
+        ))}
+        {outRows.map((g) => (
+          <ChatRow
+            key={`out-${g.name}`}
+            name={g.name}
+            room={g.room}
+            roomType={roomTypeOf(g.room)}
+            status="Checked Out"
+            tone="bg-subtle text-ink-secondary"
+            preview={`Checked out ${g.checkOut}`}
+            onOpen={() => nav.push({ name: "guestDetail", id: g.name })}
+          />
+        ))}
+        {newRows.map((g) => (
+          <ChatRow
+            key={`new-${g.name}`}
+            name={g.name}
+            room={g.room}
+            status={chatStatusOf(g.stage)}
+            tone="bg-subtle text-ink-secondary"
+            preview={(chat[g.name] ?? []).length ? chat[g.name][chat[g.name].length - 1].text : "No messages yet"}
+            onOpen={() => nav.push({ name: "guestDetail", id: g.name })}
+          />
+        ))}
+        {!guestsFiltered.length && !preRows.length && !outRows.length && !newRows.length && <p className="rounded-2xl bg-white p-6 text-center text-[13px] text-ink-tertiary">No guests match.</p>}
       </div>
     </>
   ));
 
   const chatTasks = guestName ? tasks.filter((t) => t.guest === guestName && isOpen(t)) : [];
   const chatTask = chatTasks.find((t) => t.owner === ME || t.status === "progress") ?? chatTasks[0];
-  const GuestDetail = guestName && (guestEntry || preGuest || newEntry) && (
+  const GuestDetail = guestName && (guestEntry || preGuest || outGuest || newEntry) && (
     <GuestChatScreen
       name={guestName}
-      room={guestEntry?.room ?? newEntry?.room ?? "Pre-arrival"}
+      room={guestEntry?.room ?? outGuest?.room ?? newEntry?.room ?? "Pre-arrival"}
       roomType={guestEntry ? roomTypeOf(guestEntry.room) : preGuest?.roomType}
       complaint={!!guestEntry?.complaint}
       thread={guestThread}
@@ -1350,7 +1361,7 @@ export function ManagerPrototype() {
   const startNewChat = (r: NewChatResult) => {
     setNewChatOpen(false);
     if (r.kind === "existing") {
-      const known = guestMap.has(r.guest.name) || PRE_ARRIVAL_GUESTS.some((g) => g.name === r.guest.name);
+      const known = guestMap.has(r.guest.name) || PRE_ARRIVAL_GUESTS.some((g) => g.name === r.guest.name) || CHECKED_OUT_GUESTS.some((g) => g.name === r.guest.name);
       if (!known) setNewGuests((l) => (l.some((x) => x.name === r.guest.name) ? l : [...l, r.guest]));
       nav.push({ name: "guestDetail", id: r.guest.name });
       return;

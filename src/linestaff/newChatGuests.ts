@@ -25,4 +25,4 @@ export function chatGuestsFor(inHouse: { name: string; room: string }[], created
   return out;
 }
 
-export const chatStatusOf = (stage: ChatStage): ChatStatus => (stage === "Pre-Arrival" ? "Pre-Arrival" : stage === "Checked-Out" ? "Resolved" : "Active");
+export const chatStatusOf = (stage: ChatStage): ChatStatus => (stage === "Pre-Arrival" ? "Pre-Arrival" : stage === "Checked-Out" ? "Checked Out" : "In-House");
