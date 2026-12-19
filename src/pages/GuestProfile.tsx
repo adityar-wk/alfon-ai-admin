@@ -8,6 +8,8 @@ import { GUESTS, type Guest } from "../data/guests";
 import { type ChatMsg } from "../components/GuestChat";
 import { DateChip, MarkLine, NeedPill, TickPill } from "../components/GuestIntel";
 import { dateLabel, setActionDone, setNeedStatus, useActionItems, useNeeds } from "../data/guestIntel";
+import { ActionItemsModal } from "../components/ActionItemsList";
+import { AnticipatedNeedsModal } from "../components/AnticipatedNeedsList";
 import { usePersona } from "../persona";
 import { useSelectedDate } from "../dateContext";
 
@@ -386,12 +388,12 @@ function SummaryCard({ text, editing, onEdit, onChange }: { text: string; editin
 }
 
 /** a card with a coloured title, a "View list →" link and rows that follow the client's design */
-function ListCard({ icon: Icon, label, color, to, empty, children }: { icon: React.ComponentType<{ className?: string }>; label: string; color: string; to: string; empty: string; children: React.ReactNode[] }) {
+function ListCard({ icon: Icon, label, color, onViewList, empty, children }: { icon: React.ComponentType<{ className?: string }>; label: string; color: string; onViewList: () => void; empty: string; children: React.ReactNode[] }) {
   return (
     <div className={CARD}>
       <div className="mb-3 flex items-center justify-between">
         <span className="flex items-center gap-1.5 text-[12px] font-semibold" style={{ color }}><Icon className="h-3.5 w-3.5" /> {label}</span>
-        <Link to={to} className="text-[13px] font-medium text-brand hover:underline">View list →</Link>
+        <button type="button" onClick={onViewList} className="text-[13px] font-medium text-brand hover:underline">View list →</button>
       </div>
       {children.length ? <div className="divide-y divide-line">{children}</div> : <p className="text-[14px] text-ink-tertiary">{empty}</p>}
     </div>
@@ -441,6 +443,7 @@ export default function GuestProfile() {
   const [extraNotes, setExtraNotes] = useState<Record<number, Note[]>>({});
   const [summaryOverride, setSummaryOverride] = useState<Record<number, string>>({});
   const [editingSummary, setEditingSummary] = useState(false);
+  const [listOpen, setListOpen] = useState<"actions" | "needs" | null>(null);
   const { me } = usePersona();
   const { date: today } = useSelectedDate();
   const allActions = useActionItems();
@@ -521,7 +524,7 @@ export default function GuestProfile() {
                   onEdit={() => setEditingSummary((e) => !e)}
                   onChange={(v) => setSummaryOverride((o) => ({ ...o, [guest.id]: v }))}
                 />
-                <ListCard icon={Lightbulb} label="ANTICIPATED NEEDS" color="#B45309" to={`/anticipated-needs?guest=${guest.id}`} empty="No anticipated needs yet.">
+                <ListCard icon={Lightbulb} label="ANTICIPATED NEEDS" color="#B45309" onViewList={() => setListOpen("needs")} empty="No anticipated needs yet.">
                   {needs.map((n) => (
                     <div key={n.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
                       <div className="min-w-0 flex-1">
@@ -570,7 +573,7 @@ export default function GuestProfile() {
               </div>
 
               <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
-                <ListCard icon={ClipboardList} label="ACTION ITEMS" color="#E8623A" to={`/action-items?guest=${guest.id}`} empty="No action items.">
+                <ListCard icon={ClipboardList} label="ACTION ITEMS" color="#E8623A" onViewList={() => setListOpen("actions")} empty="No action items.">
                   {actions.map((a) => (
                     <div key={a.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
                       <div className="min-w-0 flex-1">
@@ -632,6 +635,8 @@ export default function GuestProfile() {
           </div>
         </div>
       </div>
+      {listOpen === "actions" && <ActionItemsModal guestId={guest.id} onClose={() => setListOpen(null)} />}
+      {listOpen === "needs" && <AnticipatedNeedsModal guestId={guest.id} onClose={() => setListOpen(null)} />}
       {editOpen && (
         <EditGuestModal
           guest={guest}

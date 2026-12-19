@@ -1,10 +1,9 @@
 import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Download, X } from "lucide-react";
-import { Topbar } from "../components/Topbar";
-import { Page, Button, Input, Select, RoomNo } from "../components/ui";
-import { DateChip, TickPill } from "../components/GuestIntel";
-import { downloadPdf, downloadXlsx } from "../components/exportFiles";
+import { Button, Input, Modal, Select, RoomNo } from "./ui";
+import { DateChip, TickPill } from "./GuestIntel";
+import { downloadPdf, downloadXlsx } from "./exportFiles";
 import { GUESTS } from "../data/guests";
 import { createdLabel, dateKey, dateLabel, isoDay, longDay, onDay, setActionDone, useActionItems } from "../data/guestIntel";
 import { canonDept, usePersona } from "../persona";
@@ -14,14 +13,14 @@ const STATUSES = ["All statuses", "Pending", "Done"] as const;
 const COLS = ["Date", "Time", "Created at", "Guest", "Room", "Department", "Action item", "Status", "Done by"];
 const WIDTHS = [8, 5, 10, 12, 5, 11, 26, 7, 16];
 
-/** Action Items list: what guests asked for before arrival, by department and date (spec section 05) */
-export default function ActionItems() {
+/** Action Items list, opened from "View list" on a guest profile: what guests asked for before arrival, by department and date (spec section 05) */
+export function ActionItemsModal({ guestId, onClose }: { guestId: number; onClose: () => void }) {
   const { me, manager, scopeDepts, inScope } = usePersona();
   const { date: appDate } = useSelectedDate();
   const items = useActionItems();
-  // opened from a guest profile it starts on that guest; remove the chip to see every guest
-  const [params, setParams] = useSearchParams();
-  const guestFilter = GUESTS.find((g) => String(g.id) === params.get("guest"));
+  // it opens on the selected guest; remove the chip to see every guest
+  const [guestSel, setGuestSel] = useState<number | null>(guestId);
+  const guestFilter = GUESTS.find((g) => g.id === guestSel);
   const [day, setDay] = useState("");
   const [dept, setDept] = useState("All departments");
   const [status, setStatus] = useState<(typeof STATUSES)[number]>("All statuses");
@@ -52,15 +51,14 @@ export default function ActionItems() {
   const filtered = !!guestFilter || !!day || dept !== "All departments" || status !== "All statuses";
 
   return (
-    <>
-      <Topbar title="Action Items" />
-      <Page>
+    <Modal title="Action Items" size="wide" onClose={onClose}>
+      <>
         <p className="mb-4 max-w-3xl text-[14px] text-ink-secondary">What guests asked for before arrival, listed for the department and the date. Nothing here sends a notification; the team works through the list.</p>
         <div className="flex flex-wrap items-center gap-3">
           {guestFilter && (
             <span className="inline-flex h-10 items-center gap-2 rounded-full bg-brand-tint pl-4 pr-2 text-[13px] font-medium text-brand">
               Guest: {guestFilter.name}
-              <button onClick={() => setParams({}, { replace: true })} aria-label="Remove guest filter" className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-white">
+              <button onClick={() => setGuestSel(null)} aria-label="Remove guest filter" className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-white">
                 <X className="h-3.5 w-3.5" />
               </button>
             </span>
@@ -92,7 +90,7 @@ export default function ActionItems() {
         <div className="mt-3 flex items-center gap-3 text-[12px] text-ink-tertiary">
           <span>{rows.length} {rows.length === 1 ? "action item" : "action items"}</span>
           {filtered && (
-            <button onClick={() => { setParams({}, { replace: true }); setDay(""); setDept("All departments"); setStatus("All statuses"); }} className="flex items-center gap-1 font-medium text-brand">
+            <button onClick={() => { setGuestSel(null); setDay(""); setDept("All departments"); setStatus("All statuses"); }} className="flex items-center gap-1 font-medium text-brand">
               <X className="h-3.5 w-3.5" /> Reset filters
             </button>
           )}
@@ -122,7 +120,7 @@ export default function ActionItems() {
                       <div className="mt-1 text-[11px] text-ink-tertiary">({createdLabel(g, a)})</div>
                     </td>
                     <td className="px-5 py-3.5">
-                      <Link to={`/guests/${g.id}`} className="font-medium text-ink hover:text-brand">{g.name}</Link>
+                      <Link to={`/guests/${g.id}`} onClick={onClose} className="font-medium text-ink hover:text-brand">{g.name}</Link>
                     </td>
                     <td className="px-5 py-3.5 text-ink-secondary">{g.room && <RoomNo room={g.room} />}</td>
                     <td className="px-5 py-3.5 text-ink-secondary">{a.dept}</td>
@@ -145,7 +143,7 @@ export default function ActionItems() {
             </tbody>
           </table>
         </div>
-      </Page>
-    </>
+      </>
+    </Modal>
   );
 }

@@ -22,8 +22,6 @@ import {
   LayoutTemplate,
   FlaskConical,
   History,
-  ClipboardList,
-  Lightbulb,
 } from "lucide-react";
 import { Logo } from "./Logo";
 import { PERSONAS, settingsPath, usePersona, type PersonaKey } from "../persona";
@@ -44,9 +42,7 @@ const GM_NAV: Item[] = [
   { label: "Home", to: "/home", icon: LayoutGrid },
   { label: "Tasks", to: "/tasks", icon: CheckSquare, badge: 15 },
   { label: "Guest Chats", to: "/guest-chats", icon: MessageSquare },
-  { label: "Guests", to: "/guests", icon: UserRound, match: "/guests" },
-  { label: "Action Items", to: "/action-items", icon: ClipboardList },
-  { label: "Anticipated Needs", to: "/anticipated-needs", icon: Lightbulb },
+  { label: "Guests", to: "/guests", icon: UserRound },
   { label: "Pre-Arrival", to: "/pre-arrival", icon: Plane, badge: 2 },
   { label: "Housekeeping", to: "/housekeeping", icon: BedDouble },
   { label: "Team", to: "/team", icon: Users, match: "/team" },
@@ -63,9 +59,7 @@ const MID_NAV: Item[] = [
   { label: "Home", to: "/department", icon: LayoutDashboard },
   { label: "Tasks", to: "/tasks", icon: CheckSquare },
   { label: "Guest Chats", to: "/guest-chats", icon: MessageSquare },
-  { label: "Guests", to: "/guests", icon: UserRound, match: "/guests" },
-  { label: "Action Items", to: "/action-items", icon: ClipboardList },
-  { label: "Anticipated Needs", to: "/anticipated-needs", icon: Lightbulb },
+  { label: "Guests", to: "/guests", icon: UserRound },
   { label: "Housekeeping", to: "/housekeeping", icon: BedDouble },
   { label: "Team", to: "/team", icon: Users },
   { label: "Analytics", to: "/analytics", icon: BarChart3 },

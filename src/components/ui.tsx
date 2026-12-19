@@ -284,7 +284,7 @@ export function Stars({ value = 5 }: { value?: number }) {
   );
 }
 
-const MODAL_SIZE = { md: "max-w-md", lg: "max-w-2xl", xl: "max-w-4xl" };
+const MODAL_SIZE = { md: "max-w-md", lg: "max-w-2xl", xl: "max-w-4xl", wide: "max-w-6xl" };
 
 export function Modal({
   title,

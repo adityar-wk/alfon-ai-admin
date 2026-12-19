@@ -1,22 +1,21 @@
 import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { X } from "lucide-react";
-import { Topbar } from "../components/Topbar";
-import { Page, Input, RoomNo } from "../components/ui";
-import { DateChip, MarkLine, NeedPill } from "../components/GuestIntel";
+import { Input, Modal, RoomNo } from "./ui";
+import { DateChip, MarkLine, NeedPill } from "./GuestIntel";
 import { GUESTS } from "../data/guests";
 import { dateKey, dateLabel, onDay, setNeedStatus, useNeeds } from "../data/guestIntel";
 import { usePersona } from "../persona";
 import { useSelectedDate } from "../dateContext";
 
-/** Anticipated Needs list: one row per need with date, guest, room and the need (spec section 06). Filter by date. */
-export default function AnticipatedNeeds() {
+/** Anticipated Needs list, opened from "View list" on a guest profile: one row per need with date, guest, room and the need (spec section 06). Filter by date. */
+export function AnticipatedNeedsModal({ guestId, onClose }: { guestId: number; onClose: () => void }) {
   const { me } = usePersona();
   const { date: appDate } = useSelectedDate();
   const needs = useNeeds();
-  // opened from a guest profile it starts on that guest; remove the chip to see every guest
-  const [params, setParams] = useSearchParams();
-  const guestFilter = GUESTS.find((g) => String(g.id) === params.get("guest"));
+  // it opens on the selected guest; remove the chip to see every guest
+  const [guestSel, setGuestSel] = useState<number | null>(guestId);
+  const guestFilter = GUESTS.find((g) => g.id === guestSel);
   const [day, setDay] = useState("");
 
   const guestOf = (id: number) => GUESTS.find((g) => g.id === id);
@@ -31,15 +30,14 @@ export default function AnticipatedNeeds() {
   );
 
   return (
-    <>
-      <Topbar title="Anticipated Needs" />
-      <Page>
+    <Modal title="Anticipated Needs" size="wide" onClose={onClose}>
+      <>
         <p className="mb-4 max-w-3xl text-[14px] text-ink-secondary">Tips on what guests may appreciate, which they did not ask for. Filter by date, for example a day's arrivals, to prepare in one view. Acting on a tip is the hotel's choice.</p>
         <div className="flex flex-wrap items-center gap-3">
           {guestFilter && (
             <span className="inline-flex h-10 items-center gap-2 rounded-full bg-brand-tint pl-4 pr-2 text-[13px] font-medium text-brand">
               Guest: {guestFilter.name}
-              <button onClick={() => setParams({}, { replace: true })} aria-label="Remove guest filter" className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-white">
+              <button onClick={() => setGuestSel(null)} aria-label="Remove guest filter" className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-white">
                 <X className="h-3.5 w-3.5" />
               </button>
             </span>
@@ -52,7 +50,7 @@ export default function AnticipatedNeeds() {
         <div className="mt-3 flex items-center gap-3 text-[12px] text-ink-tertiary">
           <span>{rows.length} {rows.length === 1 ? "anticipated need" : "anticipated needs"}</span>
           {(guestFilter || day) && (
-            <button onClick={() => { setParams({}, { replace: true }); setDay(""); }} className="flex items-center gap-1 font-medium text-brand">
+            <button onClick={() => { setGuestSel(null); setDay(""); }} className="flex items-center gap-1 font-medium text-brand">
               <X className="h-3.5 w-3.5" /> Reset filters
             </button>
           )}
@@ -76,7 +74,7 @@ export default function AnticipatedNeeds() {
                   <tr key={n.id} className="border-b border-line/60 align-top last:border-0">
                     <td className="px-5 py-3.5"><DateChip label={dateLabel(g, n.when)} /></td>
                     <td className="px-5 py-3.5">
-                      <Link to={`/guests/${g.id}`} className="font-medium text-ink hover:text-brand">{g.name}</Link>
+                      <Link to={`/guests/${g.id}`} onClick={onClose} className="font-medium text-ink hover:text-brand">{g.name}</Link>
                     </td>
                     <td className="px-5 py-3.5 text-ink-secondary">{g.room && <RoomNo room={g.room} />}</td>
                     <td className="px-5 py-3.5">
@@ -96,7 +94,7 @@ export default function AnticipatedNeeds() {
             </tbody>
           </table>
         </div>
-      </Page>
-    </>
+      </>
+    </Modal>
   );
 }
