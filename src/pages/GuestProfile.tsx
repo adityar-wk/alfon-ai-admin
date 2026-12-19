@@ -163,9 +163,9 @@ const RICH: Record<number, Profile> = {
   },
   7: {
     summary:
-      "Arriving for a leisure stay. Has not messaged the hotel yet.",
+      "Arriving for a leisure stay.",
     prefs: {
-      room: ["Not yet captured"],
+      room: ["Extra pillows"],
       dietary: ["Not yet captured"],
       purpose: ["Leisure"],
       language: ["English", "Hindi"],

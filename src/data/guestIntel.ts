@@ -134,6 +134,10 @@ let actions: ActionItem[] = [
   A(6, "Housekeeping", "Twin beds in room.", 0, [-3, "11:40"], "Done", ["Lisa Morgan", 0, "10:05"]),
   A(6, "Laundry", "Laundry pick-up at 9:00 AM.", 1, [-3, "11:42"], "Pending", undefined, { time: "09:00" }),
 
+  // pre-arrival guests whose room is not assigned yet
+  A(7, "Housekeeping", "Extra pillows in room.", 0, [-2, "11:15"], "Pending"),
+  A(8, "Front Desk", "Airport pick-up.", 0, [-3, "15:40"], "Pending"),
+
   A(9, "Housekeeping", "Extra pillows in room.", 0, [-2, "13:00"], "Done", ["Maria Santos", 0, "10:30"]),
   A(10, "Front Desk", "Airport pick-up.", 0, [-4, "12:15"], "Done", ["Sarah Khan", 0, "08:20"]),
   A(10, "Housekeeping", "Extra hangers in room.", 0, [-4, "12:18"], "Pending"),
@@ -167,6 +171,8 @@ let needs: Need[] = [
 
   N(6, "Conference nearby: a late check-out on the last day may help.", 5, "Pending"),
   N(6, "Business trip: a quiet workspace could be reserved.", "stay", "Pending"),
+
+  N(7, "Leisure trip: a dinner recommendation could be a welcome touch.", 0, "Pending"),
 
   N(8, "Returning guest: the same quiet room as last time could be offered.", 0, "Pending"),
 
