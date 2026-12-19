@@ -113,30 +113,30 @@ let actions: ActionItem[] = [
   // Elena Rossi: pre-arrival, the worked example in the specification
   A(12, "Housekeeping", "Baby cot in room.", 0, [-2, "18:40"], "Pending", undefined, { msg: MSG_COT }),
 
-  A(1, "Front Desk", "Early check-in before 2:00 PM.", 0, [-3, "10:30"], "Done", ["Sarah Khan", 0, "11:05"]),
+  A(1, "Front Desk", "Early check-in at 11:00 AM.", 0, [-3, "10:30"], "Done", ["Sarah Khan", 0, "11:05"], { time: "11:00" }),
   A(1, "Housekeeping", "Extra towels in room.", 0, [-3, "10:32"], "Pending"),
 
-  A(2, "Housekeeping", "Extra blanket and blackout curtains in room.", 0, [-4, "09:15"], "Done", ["Maria Santos", 0, "09:40"]),
-  A(2, "Front Desk", "Late check-out at 2:00 PM on the departure day.", 7, [-4, "09:20"], "Pending", undefined, { time: "14:00" }),
+  A(2, "Housekeeping", "Extra blanket in room.", 0, [-4, "09:15"], "Done", ["Maria Santos", 0, "09:40"]),
+  A(2, "Front Desk", "Late check-out at 2:00 PM.", 7, [-4, "09:20"], "Pending", undefined, { time: "14:00" }),
 
-  A(3, "Food & Beverage", "Jain and vegetarian meals at breakfast and room service.", 0, [-3, "16:05"], "Done", ["Ali Hassan", 0, "10:15"]),
-  A(3, "Housekeeping", "Twin sofa bed made up in room.", 0, [-3, "16:07"], "Done", ["Lisa Morgan", 0, "13:20"]),
+  A(3, "Food & Beverage", "Vegetarian breakfast.", 0, [-3, "16:05"], "Done", ["Ali Hassan", 0, "10:15"]),
+  A(3, "Housekeeping", "Sofa bed made up in room.", 0, [-3, "16:07"], "Done", ["Lisa Morgan", 0, "13:20"]),
 
-  A(4, "Housekeeping", "Extra pillow and a desk lamp in room.", 0, [-2, "14:10"], "Done", ["Maria Santos", 0, "08:50"]),
-  A(4, "Front Desk", "Quiet room away from the elevator.", 0, [-2, "14:12"], "Done", ["Sarah Khan", 0, "09:10"]),
+  A(4, "Housekeeping", "Extra pillow in room.", 0, [-2, "14:10"], "Done", ["Maria Santos", 0, "08:50"]),
+  A(4, "Front Desk", "Quiet room away from the lift.", 0, [-2, "14:12"], "Done", ["Sarah Khan", 0, "09:10"]),
   // "every day of the stay" makes one item per day (shown here for two days)
-  A(4, "Room Service", "Breakfast delivered to the room at 7:30 AM.", 1, [-2, "14:15"], "Done", ["Ali Hassan", 1, "07:28"], { time: "07:30" }),
-  A(4, "Room Service", "Breakfast delivered to the room at 7:30 AM.", 2, [-2, "14:15"], "Pending", undefined, { time: "07:30" }),
+  A(4, "Room Service", "Breakfast in the room at 7:30 AM.", 1, [-2, "14:15"], "Done", ["Ali Hassan", 1, "07:28"], { time: "07:30" }),
+  A(4, "Room Service", "Breakfast in the room at 7:30 AM.", 2, [-2, "14:15"], "Pending", undefined, { time: "07:30" }),
 
-  A(5, "Food & Beverage", "Gluten-free and dairy-free breakfast.", 1, [-2, "19:20"], "Done", ["Ali Hassan", 1, "07:30"]),
-  A(5, "Front Desk", "High floor with a city view.", 0, [-2, "19:22"], "Done", ["Sarah Khan", 0, "09:45"]),
+  A(5, "Food & Beverage", "Gluten-free breakfast.", 1, [-2, "19:20"], "Done", ["Ali Hassan", 1, "07:30"]),
+  A(5, "Front Desk", "High floor.", 0, [-2, "19:22"], "Done", ["Sarah Khan", 0, "09:45"]),
 
-  A(6, "Housekeeping", "Twin beds pushed apart and an extra desk lamp.", 0, [-3, "11:40"], "Done", ["Lisa Morgan", 0, "10:05"]),
-  A(6, "Laundry", "Express laundry pick-up at 9:00 AM on the second day.", 1, [-3, "11:42"], "Pending", undefined, { time: "09:00" }),
+  A(6, "Housekeeping", "Twin beds in room.", 0, [-3, "11:40"], "Done", ["Lisa Morgan", 0, "10:05"]),
+  A(6, "Laundry", "Laundry pick-up at 9:00 AM.", 1, [-3, "11:42"], "Pending", undefined, { time: "09:00" }),
 
   A(9, "Housekeeping", "Extra pillows in room.", 0, [-2, "13:00"], "Done", ["Maria Santos", 0, "10:30"]),
-  A(10, "Front Desk", "Airport pick-up on the arrival day.", 0, [-4, "12:15"], "Done", ["Sarah Khan", 0, "08:20"]),
-  A(10, "Housekeeping", "Desk and extra hangers in room.", 0, [-4, "12:18"], "Pending"),
+  A(10, "Front Desk", "Airport pick-up.", 0, [-4, "12:15"], "Done", ["Sarah Khan", 0, "08:20"]),
+  A(10, "Housekeeping", "Extra hangers in room.", 0, [-4, "12:18"], "Pending"),
   A(11, "Housekeeping", "Baby cot in room.", 0, [-3, "09:50"], "Done", ["Lisa Morgan", 0, "12:10"]),
 ];
 
@@ -147,31 +147,31 @@ let needs: Need[] = [
   N(12, "Landing at 14:00 with a baby: having the room ready by 15:00 would let them settle straight away.", 0, "Pending", undefined, { msg: MSG_FLIGHT }),
   N(12, "Vegetarian: a vegetarian welcome amenity.", 0, "Pending", undefined, { msg: MSG_FLIGHT }),
 
-  N(1, "Loyalty member on his fifth stay: a fresh towel set on arrival could be a welcome touch.", 0, "Done", ["Sarah Khan", 0, "12:10"]),
-  N(1, "Late evening turndown on every earlier stay: a late turndown could be offered again.", "stay", "Pending"),
-  N(1, "Vegetarian, no onion or garlic: a vegetarian welcome amenity without onion or garlic.", "stay", "Pending"),
+  N(1, "Returning guest: a welcome-back note could be a nice touch.", 0, "Done", ["Sarah Khan", 0, "12:10"]),
+  N(1, "Vegetarian: a vegetarian welcome amenity.", "stay", "Pending"),
+  N(1, "Business trip: a quiet room could help him work.", "stay", "Pending"),
 
-  N(2, "Seven-night stay: an unpacking service on arrival may be appreciated.", 0, "Done", ["Sarah Khan", 0, "11:30"]),
-  N(2, "Third stay: a welcome amenity different from the earlier ones could be a nice touch.", 0, "Not needed", ["Sarah Khan", 0, "17:40"]),
-  N(2, "Celebrating an anniversary during the stay: an anniversary gesture in the room could be arranged.", 1, "Pending"),
+  N(2, "Third stay: a welcome-back note could be a nice touch.", 0, "Done", ["Sarah Khan", 0, "11:30"]),
+  N(2, "Long stay: an unpacking service on arrival may be appreciated.", 0, "Not needed", ["Sarah Khan", 0, "17:40"]),
+  N(2, "Celebrating an anniversary: an anniversary gesture in the room could be a nice touch.", 1, "Pending"),
 
-  N(3, "Travelling with family: a child-friendly welcome amenity could be offered on arrival.", 0, "Pending"),
-  N(3, "Vegetarian and Jain: the kitchen could confirm Jain options before each meal service.", "stay", "Pending"),
+  N(3, "Travelling with family: a welcome amenity for the children could be offered.", 0, "Pending"),
+  N(3, "Vegetarian: a vegetarian welcome amenity.", "stay", "Pending"),
 
-  N(4, "Early breakfast on earlier stays: breakfast delivery before 7:30 AM could be offered.", "stay", "Pending"),
-  N(4, "9 AM meeting tomorrow: a wake-up call and an early breakfast may help.", 2, "Pending"),
-  N(4, "Business stay: a printer and stationery set in the room may be useful.", "stay", "Done", ["Maria Santos", 1, "14:25"]),
+  N(4, "Early breakfast on earlier stays: breakfast in the room could be offered again.", "stay", "Pending"),
+  N(4, "Meeting at 9 AM: a wake-up call may help.", 2, "Pending"),
+  N(4, "Business trip: a printer in the room may be useful.", "stay", "Done", ["Maria Santos", 1, "14:25"]),
 
-  N(5, "First stay and gluten-free: a gluten-free welcome amenity could be a good fit.", 0, "Done", ["Maria Lopez", 0, "10:20"]),
-  N(5, "Short city break: a list of nearby restaurants could help her plan.", "stay", "Pending"),
+  N(5, "First stay: a welcome note with hotel tips could be a nice touch.", 0, "Done", ["Maria Lopez", 0, "10:20"]),
+  N(5, "Gluten-free: a gluten-free welcome amenity.", "stay", "Pending"),
 
-  N(6, "Attending a conference nearby: a late check-out on the last day may suit his schedule.", 5, "Pending"),
-  N(6, "Second stay with a work desk requested: a quiet workspace could be reserved.", "stay", "Pending"),
+  N(6, "Conference nearby: a late check-out on the last day may help.", 5, "Pending"),
+  N(6, "Business trip: a quiet workspace could be reserved.", "stay", "Pending"),
 
-  N(8, "Returning guest on a business stay: a quiet room with a work desk may suit him again.", 0, "Pending"),
+  N(8, "Returning guest: the same quiet room as last time could be offered.", 0, "Pending"),
 
-  N(9, "Leisure stay: a dinner recommendation could be a welcome touch.", 1, "Done", ["Maria Lopez", 1, "16:00"]),
-  N(10, "Business stay: an early breakfast option could be offered.", 1, "Done", ["Sarah Khan", 1, "09:30"]),
+  N(9, "Leisure trip: a dinner recommendation could be a welcome touch.", 1, "Done", ["Maria Lopez", 1, "16:00"]),
+  N(10, "Business trip: an early breakfast option could be offered.", 1, "Done", ["Sarah Khan", 1, "09:30"]),
   N(11, "Travelling with a baby: a bottle warmer in the room could be offered.", 0, "Done", ["Lisa Morgan", 0, "12:40"]),
 ];
 
