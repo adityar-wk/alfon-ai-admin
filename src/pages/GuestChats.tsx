@@ -12,6 +12,7 @@ import { NewChatFlow } from "../components/NewChatFlow";
 import { phoneOf, type ChatGuest, type NewChatResult } from "../data/newChat";
 import { GUESTS as BASE_GUESTS, type Guest } from "../data/guests";
 import { buildProfile, seedChat } from "./GuestProfile";
+import { useActionItems } from "../data/guestIntel";
 import { AI_DRAFTS, TASKS } from "../data/tasks";
 import { MESSAGE_TEMPLATES as TEMPLATES } from "../data/templates";
 import { sampleUnread } from "../linestaff/mobile";
@@ -40,6 +41,7 @@ export default function GuestChats() {
   const [params, setParams] = useSearchParams();
   const orphanName = params.get("name");
   const [extras, setExtras] = useState<Guest[]>([]);
+  const actionItems = useActionItems();
   const GUESTS: Guest[] = [
     ...extras,
     ...(orphanName && !BASE_GUESTS.some((g) => g.name === orphanName)
@@ -241,7 +243,7 @@ export default function GuestChats() {
             setMode={(m) => setModes((x) => ({ ...x, [guest.id]: m }))}
             onSend={(text) => setChats((c) => ({ ...c, [guest.id]: [...msgs, { from: "staff", text, time: "Now" }] }))}
             emptyText="No messages yet. This guest has not been contacted."
-            summary={p.actions.filter((a) => a.status === "Completed").map((a) => a.text)}
+            summary={actionItems.filter((a) => a.guestId === guest.id && a.status === "Done").map((a) => a.text)}
             insert={insert}
             aiDraft={AI_DRAFTS[guest.name]}
             onDraftChange={(text) => { AI_DRAFTS[guest.name] = text; refreshDrafts((n) => n + 1); }}

@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
-import { Search, User, Lightbulb, Bell, BedDouble, UtensilsCrossed, Target, MessageCircle, AlarmClock, Thermometer, Wine, Newspaper, Calendar, Hourglass, History, Check, Pencil, Plus } from "lucide-react";
+import { Search, User, Lightbulb, ClipboardList, BedDouble, UtensilsCrossed, Target, MessageCircle, AlarmClock, Thermometer, Wine, Newspaper, Calendar, Hourglass, History, Check, Pencil, Plus } from "lucide-react";
 import { Topbar } from "../components/Topbar";
 import { Card, Badge, Modal, Button, Field, Input, Select, RoomNo } from "../components/ui";
 import { SIDE_PANEL, SIDE_ROW, sideRowTone, SideSearch, SideFilterButton } from "../components/SidePanel";
 import { GUESTS, type Guest } from "../data/guests";
 import { type ChatMsg } from "../components/GuestChat";
+import { DateChip, MarkLine, NeedPill, TickPill } from "../components/GuestIntel";
+import { setActionDone, setNeedStatus, useActionItems, useNeeds, whenLabel } from "../data/guestIntel";
+import { usePersona } from "../persona";
+import { useSelectedDate } from "../dateContext";
 
 type Prefs = {
   room: string[];
@@ -18,14 +22,11 @@ type Prefs = {
   newspaper: string[];
 };
 
-type ActionItem = { text: string; dept: string; who: string; status: "Completed" | "Pending" };
 type Note = { author: string; time: string; text: string };
 
 type Profile = {
   summary: string;
-  anticipated: string;
   prefs: Prefs;
-  actions: ActionItem[];
   notes: Note[];
   history: string[];
   previousStays: number;
@@ -33,9 +34,7 @@ type Profile = {
 
 const EMMA: Profile = {
   summary:
-    "Emma is on her third stay at the property, travelling for a combination of business and anniversary. She prefers discreet, proactive service with minimal interruption. A private transfer is confirmed for tomorrow morning at 7:00 AM.",
-  anticipated:
-    "Offer an unpacking service on arrival. As the guest is staying for 7 nights, she is likely to have more luggage and may appreciate the gesture.",
+    "Third stay at the property. Travelling for business and celebrating an anniversary.",
   prefs: {
     room: ["High floor", "Firm pillow", "Extra blanket", "Blackout curtains"],
     dietary: ["No shellfish", "No nuts. Breakfast preference: fresh fruit and pastries."],
@@ -46,20 +45,6 @@ const EMMA: Profile = {
     minibar: ["Sparkling water", "Dark chocolate"],
     newspaper: ["Financial Times"],
   },
-  actions: [
-    {
-      text: "Third visit — check stay history and avoid repeating the same welcome amenity. Offer something new.",
-      dept: "Room Service",
-      who: "RS",
-      status: "Completed",
-    },
-    {
-      text: "Guest mentioned Mike from Front Desk was very helpful during her last stay. Inform Mike to be present for her arrival and meet and greet.",
-      dept: "Front Desk",
-      who: "MJ",
-      status: "Completed",
-    },
-  ],
   notes: [
     {
       author: "John S. (Concierge)",
@@ -73,11 +58,25 @@ const EMMA: Profile = {
 
 
 const RICH: Record<number, Profile> = {
+  12: {
+    summary: "Lives in Milan. Travelling as a family with a 3-month-old baby.",
+    prefs: {
+      room: ["Baby cot"],
+      dietary: ["Vegetarian"],
+      purpose: [],
+      language: ["English"],
+      wake: [],
+      temp: [],
+      minibar: [],
+      newspaper: [],
+    },
+    notes: [],
+    history: [],
+    previousStays: 0,
+  },
   1: {
     summary:
-      "Rohan is a loyalty member on his fifth stay, travelling for business with an extended leisure weekend. He values speed and personal recognition, and prefers to be greeted by name. Late evening turndown has been part of every previous stay.",
-    anticipated:
-      "Have the room ready before the 2:00 PM arrival and offer a fresh towel set on arrival. As a repeat guest he is likely to request a late check-out on his final morning.",
+      "Travelling from India for business, with a leisure weekend added to the stay. Loyalty member on his fifth stay.",
     prefs: {
       room: ["High floor", "Extra towels", "Late turndown", "Firm pillow"],
       dietary: ["Vegetarian", "No onion or garlic. Breakfast preference: masala omelette alternative and fresh juice."],
@@ -88,19 +87,13 @@ const RICH: Record<number, Profile> = {
       minibar: ["Sparkling water", "Roasted almonds"],
       newspaper: ["Economic Times"],
     },
-    actions: [
-      { text: "Confirm early check-in before the 2:00 PM arrival and let the Front Desk lead know.", dept: "Front Desk", who: "SK", status: "Completed" },
-      { text: "Restock extra towels and schedule late evening turndown for the duration of the stay.", dept: "Housekeeping", who: "MS", status: "Pending" },
-    ],
     notes: [{ author: "Sarah K. (Front Desk)", time: "May 23 04:20 PM", text: "Guest asked for an early check-in and extra towels. Front Desk is checking availability." }],
     history: ["Feb 2025 · Room 1201 · 3 nights", "Nov 2024 · Room 905 · 5 nights", "Jun 2024 · Room 1205 · 4 nights"],
     previousStays: 4,
   },
   3: {
     summary:
-      "Ananya is on her second stay, travelling for leisure with her family. She prefers a calm, unhurried service style and appreciates clear explanations of dining options. Vegetarian meals were requested during her last visit.",
-    anticipated:
-      "Confirm vegetarian and Jain meal options with the kitchen before her arrival. She is likely to appreciate a family-friendly local activity suggestion on day one.",
+      "Travelling from India for leisure with her family. Second stay at the property.",
     prefs: {
       room: ["Quiet room", "Extra pillows", "Blackout curtains", "Twin sofa bed"],
       dietary: ["Vegetarian", "Jain meals. Breakfast preference: poha, fresh fruit and masala chai."],
@@ -111,19 +104,13 @@ const RICH: Record<number, Profile> = {
       minibar: ["Fresh juice", "Dry fruits"],
       newspaper: ["None"],
     },
-    actions: [
-      { text: "Confirm Jain and vegetarian meal options for breakfast and room service.", dept: "Food & Beverage", who: "TH", status: "Completed" },
-      { text: "Arrange a welcome amenity suitable for children on arrival.", dept: "Guest Services", who: "PN", status: "Pending" },
-    ],
     notes: [{ author: "Priya N. (Guest Services)", time: "May 22 11:05 AM", text: "Guest confirmed dietary requirements over WhatsApp. Kitchen has been informed." }],
     history: ["Dec 2024 · Room 812 · 5 nights", "Aug 2023 · Room 905 · 3 nights"],
     previousStays: 2,
   },
   4: {
     summary:
-      "Michael is a returning guest travelling for business. He keeps a tight schedule and prefers early, efficient service with minimal interruption. Previous stays show a strong preference for early breakfast and a quiet room away from the elevator.",
-    anticipated:
-      "He has a 9 AM meeting tomorrow — offer early breakfast delivery and confirm a wake-up call. A printer and stationery set in the room may be appreciated.",
+      "Returning guest travelling for business, with client meetings during the stay.",
     prefs: {
       room: ["Quiet room", "Away from elevator", "Extra pillow", "Work desk"],
       dietary: ["No dietary restrictions", "Breakfast preference: eggs benedict and black coffee, delivered before 7:30 AM."],
@@ -134,19 +121,13 @@ const RICH: Record<number, Profile> = {
       minibar: ["Still water", "Espresso pods"],
       newspaper: ["Wall Street Journal"],
     },
-    actions: [
-      { text: "Schedule early breakfast delivery for tomorrow before his 9 AM meeting.", dept: "Room Service", who: "AP", status: "Pending" },
-      { text: "Confirm saved preferences with the Front Desk lead before arrival.", dept: "Front Desk", who: "SK", status: "Completed" },
-    ],
     notes: [{ author: "John S. (Concierge)", time: "May 23 09:40 AM", text: "Guest mentioned a 9 AM meeting tomorrow. Suggested early breakfast; awaiting his confirmation." }],
     history: ["Mar 2025 · Room 1103 · 4 nights", "Oct 2024 · Room 1103 · 6 nights", "Apr 2024 · Room 1002 · 3 nights"],
     previousStays: 3,
   },
   5: {
     summary:
-      "Sarah is a first-time leisure guest from Singapore, staying for a short city break. She books through the mobile app and prefers quick answers over WhatsApp. No special occasions were mentioned.",
-    anticipated:
-      "As a first-time guest she may want orientation to the property and nearby dining. Offer a concise welcome message with Wi-Fi details and breakfast hours.",
+      "First-time leisure guest from Singapore on a short city break.",
     prefs: {
       room: ["High floor", "City view", "Firm pillow"],
       dietary: ["Gluten-free", "No dairy. Breakfast preference: fresh fruit, eggs and gluten-free toast."],
@@ -157,19 +138,13 @@ const RICH: Record<number, Profile> = {
       minibar: ["Sparkling water", "Green tea"],
       newspaper: ["None"],
     },
-    actions: [
-      { text: "Share gluten-free menu options with the guest before check-in.", dept: "Food & Beverage", who: "TH", status: "Completed" },
-      { text: "Send a welcome message with Wi-Fi details, breakfast hours and local recommendations.", dept: "Guest Services", who: "PN", status: "Completed" },
-    ],
     notes: [{ author: "Sarah K. (Front Desk)", time: "May 23 04:20 PM", text: "Confirmed deluxe king for 2 nights. Guest requested a high floor and gluten-free breakfast." }],
     history: ["First stay"],
     previousStays: 0,
   },
   6: {
     summary:
-      "David is a business traveller on his second stay, attending a multi-day conference nearby. He prefers a functional room with a good desk and reliable connectivity, and rarely uses hotel dining.",
-    anticipated:
-      "Offer a late check-out on the final day and confirm the express laundry option. A quiet workspace or meeting room booking may be useful.",
+      "Business traveller from Australia attending a multi-day conference nearby. Second stay at the property.",
     prefs: {
       room: ["Work desk", "Twin beds", "Quiet room", "Extra hangers"],
       dietary: ["No shellfish", "Breakfast preference: continental with strong coffee."],
@@ -180,19 +155,13 @@ const RICH: Record<number, Profile> = {
       minibar: ["Still water", "Energy drink"],
       newspaper: ["The Australian"],
     },
-    actions: [
-      { text: "Offer express laundry and confirm the guest's pressing requirements for the week.", dept: "Laundry", who: "CM", status: "Completed" },
-      { text: "Check availability of a late check-out on the departure day.", dept: "Front Desk", who: "SK", status: "Pending" },
-    ],
     notes: [{ author: "Maria S. (Housekeeping)", time: "May 22 03:15 PM", text: "Guest asked for twin beds pushed apart and an extra desk lamp." }],
     history: ["Nov 2024 · Room 1008 · 4 nights"],
     previousStays: 1,
   },
   7: {
     summary:
-      "Pooja is arriving for a leisure stay and has not yet been contacted. Her booking includes breakfast, and no special requests are on file. Messaging consent is missing on the reservation.",
-    anticipated:
-      "Since no preferences are captured yet, capture them at check-in. Offer a room upgrade if available, as this is her first stay with the hotel.",
+      "Arriving for a leisure stay. Has not messaged the hotel yet.",
     prefs: {
       room: ["Not yet captured"],
       dietary: ["Not yet captured"],
@@ -203,19 +172,13 @@ const RICH: Record<number, Profile> = {
       minibar: ["Not yet captured"],
       newspaper: ["Not yet captured"],
     },
-    actions: [
-      { text: "Request messaging consent through the booking channel before any pre-arrival message is sent.", dept: "Front Desk", who: "SK", status: "Pending" },
-      { text: "Capture room and dining preferences at check-in.", dept: "Guest Services", who: "PN", status: "Pending" },
-    ],
     notes: [{ author: "Sarah K. (Front Desk)", time: "May 23 05:10 PM", text: "Reservation confirmed via OTA. No contact details beyond email on file." }],
     history: ["First stay"],
     previousStays: 0,
   },
   8: {
     summary:
-      "Robert is arriving for a short business stay. He has not been contacted yet because messaging consent is missing on the reservation. Corporate rate booked through his employer's travel desk.",
-    anticipated:
-      "Prepare a quick check-in and confirm the invoice details with the company. Offer early breakfast and a quiet room for evening calls.",
+      "Arriving for a short business stay on a corporate rate booked through his employer's travel desk. Previous stay in September 2024.",
     prefs: {
       room: ["Quiet room", "Work desk"],
       dietary: ["No dietary restrictions"],
@@ -226,10 +189,6 @@ const RICH: Record<number, Profile> = {
       minibar: ["Not yet captured"],
       newspaper: ["Not yet captured"],
     },
-    actions: [
-      { text: "Confirm corporate invoice details with the company's travel desk.", dept: "Front Desk", who: "SK", status: "Pending" },
-      { text: "Request messaging consent through the booking channel before any pre-arrival message is sent.", dept: "Front Desk", who: "SK", status: "Pending" },
-    ],
     notes: [{ author: "Sarah K. (Front Desk)", time: "May 23 05:30 PM", text: "Corporate rate applied. Invoice to be sent to the company after departure." }],
     history: ["Sep 2024 · Room 704 · 2 nights"],
     previousStays: 1,
@@ -251,15 +210,9 @@ function pick<T>(list: T[], seed: number, n: number): T[] {
 export function buildProfile(g: Guest): Profile {
   if (g.id === 2) return EMMA;
   if (RICH[g.id]) return RICH[g.id];
-  const first = g.name.split(" ")[0];
   const business = g.type === "Business";
   return {
-    summary: `${first} is a ${g.type.toLowerCase()} guest from ${g.country}, staying ${g.nights} nights in Room ${g.room} (${g.roomType}). ${
-      ""
-    }Prefers clear, timely communication over WhatsApp.`,
-    anticipated: business
-      ? "Offer early breakfast delivery and a late check-out option. Check for meeting-room or printing needs."
-      : "Suggest local experiences and dining reservations. Offer turndown service and a welcome amenity.",
+    summary: `${g.type} guest from ${g.country}, staying ${g.nights} nights.`,
     prefs: {
       room: pick(["High floor", "Quiet room", "Extra pillows", "Firm pillow", "Blackout curtains", "Near elevator"], g.id, 3),
       dietary: [g.id % 2 ? "No dietary restrictions" : "Vegetarian"],
@@ -270,14 +223,6 @@ export function buildProfile(g: Guest): Profile {
       minibar: pick(["Sparkling water", "Still water", "Dark chocolate", "Fresh juice"], g.id, 2),
       newspaper: [business ? "Financial Times" : "None"],
     },
-    actions: [
-      {
-        text: `Welcome ${first} on arrival and confirm room preferences before check-in.`,
-        dept: "Front Desk",
-        who: "SK",
-        status: g.status === "In House" ? "Completed" : "Pending",
-      },
-    ],
     notes: [
       {
         author: "Sarah K. (Front Desk)",
@@ -305,6 +250,7 @@ const COUNTRY_CODE: Record<string, string> = {
   Singapore: "SG",
   Australia: "AU",
   Canada: "CA",
+  Italy: "IT",
 };
 const countryCode = (country: string) => COUNTRY_CODE[country] ?? country.slice(0, 2).toUpperCase();
 
@@ -365,6 +311,14 @@ function GuestList({ activeId }: { activeId: number }) {
 }
 
 export function seedChat(g: Guest): ChatMsg[] {
+  // the two pre-arrival messages behind Elena Rossi's Action Item and Anticipated Needs (Guest Intelligence Specification, section 08)
+  if (g.id === 12)
+    return [
+      { from: "guest", text: "Hi! We're coming from Milan with our 3-month-old. Could we have a baby cot in the room?", time: "Yesterday, 6:40 PM" },
+      { from: "ai", text: "Hello Ms. Rossi, thank you for letting us know. I have noted the baby cot request for your room and shared it with the Housekeeping team.", time: "Yesterday, 6:40 PM" },
+      { from: "guest", text: "Our flight lands at 14:00. By the way, I'm vegetarian.", time: "Today, 8:15 AM" },
+      { from: "ai", text: "Thank you, Ms. Rossi. I have noted that you land at 14:00 and that you are vegetarian.", time: "Today, 8:15 AM" },
+    ];
   if (g.status === "Arriving") return [];
   if (g.id === 2)
     return [
@@ -405,21 +359,41 @@ const PREF_CARDS: { key: keyof Prefs; label: string; icon: React.ComponentType<{
   { key: "newspaper", label: "Newspaper Preference", icon: Newspaper },
 ];
 
-/** card used for the AI-generated Guest Profile / Anticipated Needs insights */
-function InsightCard({
-  icon: Icon, label, color, children,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  color: string;
-  children: React.ReactNode;
-}) {
+const CARD = "rounded-card border border-line bg-white p-6 shadow-card";
+
+/** Guest Profile: the written summary of who the guest is. Staff can edit it; their text is kept. */
+function SummaryCard({ text, editing, onEdit, onChange }: { text: string; editing: boolean; onEdit: () => void; onChange: (v: string) => void }) {
   return (
-    <div className="rounded-card border border-line bg-white p-6 shadow-card">
-      <div className="mb-2 flex items-center gap-1.5 text-[12px] font-semibold" style={{ color }}>
-        <Icon className="h-3.5 w-3.5" /> {label}
+    <div className={CARD}>
+      <div className="mb-2 flex items-center justify-between">
+        <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[#2E86AB]"><User className="h-3.5 w-3.5" /> GUEST PROFILE</span>
+        <button onClick={onEdit} className="text-[13px] font-medium text-brand hover:underline">{editing ? "Done" : "Edit"}</button>
       </div>
-      <p className="text-[14px] leading-relaxed text-ink">{children}</p>
+      {editing ? (
+        <textarea
+          rows={3}
+          value={text}
+          onChange={(e) => onChange(e.target.value)}
+          className="w-full rounded-lg border border-line bg-white p-2.5 text-[14px] leading-relaxed text-ink outline-none focus:border-brand"
+        />
+      ) : text ? (
+        <p className="text-[14px] leading-relaxed text-ink">{text}</p>
+      ) : (
+        <p className="text-[14px] text-ink-tertiary">Nothing saved yet. The summary fills in as the guest shares who they are.</p>
+      )}
+    </div>
+  );
+}
+
+/** a card with a coloured title, a "View list →" link and rows that follow the client's design */
+function ListCard({ icon: Icon, label, color, to, empty, children }: { icon: React.ComponentType<{ className?: string }>; label: string; color: string; to: string; empty: string; children: React.ReactNode[] }) {
+  return (
+    <div className={CARD}>
+      <div className="mb-3 flex items-center justify-between">
+        <span className="flex items-center gap-1.5 text-[12px] font-semibold" style={{ color }}><Icon className="h-3.5 w-3.5" /> {label}</span>
+        <Link to={to} className="text-[13px] font-medium text-brand hover:underline">View list →</Link>
+      </div>
+      {children.length ? <div className="divide-y divide-line">{children}</div> : <p className="text-[14px] text-ink-tertiary">{empty}</p>}
     </div>
   );
 }
@@ -465,7 +439,12 @@ export default function GuestProfile() {
   const { id } = useParams();
   const guest = GUESTS.find((g) => String(g.id) === id);
   const [extraNotes, setExtraNotes] = useState<Record<number, Note[]>>({});
-  const [done, setDone] = useState<Record<string, boolean>>({});
+  const [summaryOverride, setSummaryOverride] = useState<Record<number, string>>({});
+  const [editingSummary, setEditingSummary] = useState(false);
+  const { me } = usePersona();
+  const { date: today } = useSelectedDate();
+  const allActions = useActionItems();
+  const allNeeds = useNeeds();
   const [draft, setDraft] = useState("");
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const [editOpen, setEditOpen] = useState(false);
@@ -476,6 +455,7 @@ export default function GuestProfile() {
   useEffect(() => {
     setDraft("");
     setEditingPrefs(false);
+    setEditingSummary(false);
   }, [id]);
 
   if (!guest) return <Navigate to={`/guests/${GUESTS[0].id}`} replace />;
@@ -485,7 +465,9 @@ export default function GuestProfile() {
   const setPrefText = (key: keyof Prefs, v: string) =>
     setPrefTextOverride((o) => ({ ...o, [guest.id]: { ...o[guest.id], [key]: v } }));
   const notes = [...(extraNotes[guest.id] ?? []), ...p.notes];
-  const actions = p.actions.map((a, i) => ({ ...a, key: `${guest.id}:${i}` }));
+  const actions = allActions.filter((a) => a.guestId === guest.id);
+  const needs = allNeeds.filter((n) => n.guestId === guest.id);
+  const summary = summaryOverride[guest.id] ?? p.summary;
 
   const addNote = () => {
     if (!draft.trim()) return;
@@ -533,8 +515,26 @@ export default function GuestProfile() {
             {/* left: guest profile, anticipated needs, preferences and stay history stacked; right: actions and notes stacked */}
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-5">
               <div className="flex min-w-0 flex-col gap-4 lg:col-span-3">
-                <InsightCard icon={User} label="GUEST PROFILE" color="#2E86AB">{p.summary}</InsightCard>
-                <InsightCard icon={Lightbulb} label="ANTICIPATED NEEDS" color="#B45309">{p.anticipated}</InsightCard>
+                <SummaryCard
+                  text={summary}
+                  editing={editingSummary}
+                  onEdit={() => setEditingSummary((e) => !e)}
+                  onChange={(v) => setSummaryOverride((o) => ({ ...o, [guest.id]: v }))}
+                />
+                <ListCard icon={Lightbulb} label="ANTICIPATED NEEDS" color="#B45309" to="/anticipated-needs" empty="No anticipated needs yet.">
+                  {needs.map((n) => (
+                    <div key={n.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+                      <div className="min-w-0 flex-1">
+                        <p className={`text-[14px] leading-snug ${n.status === "Pending" ? "text-ink" : "text-ink-tertiary"}`}>{n.text}</p>
+                        <MarkLine status={n.status} by={n.by} at={n.at} />
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2 pt-0.5">
+                        <DateChip label={whenLabel(n.when, today)} />
+                        <NeedPill status={n.status} onChange={(st) => setNeedStatus(n.id, st, me.name)} />
+                      </div>
+                    </div>
+                  ))}
+                </ListCard>
 
                 <Card className="p-6">
                   <div className="mb-4 flex items-center justify-between">
@@ -570,35 +570,23 @@ export default function GuestProfile() {
               </div>
 
               <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
-                <div className="rounded-card border border-line bg-white px-5 py-4 shadow-card">
-                  <div className="mb-3 flex items-center gap-1.5">
-                    <Bell className="h-3 w-3 text-brand" />
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-brand">Actions</span>
-                  </div>
-                  <div>
-                    {actions.map((a, i) => {
-                      const isDone = a.status === "Completed" || done[a.key];
-                      return (
-                        <div key={a.key} className={`flex items-start gap-3 py-2.5 ${i > 0 ? "border-t border-[#F3F4F6]" : ""}`}>
-                          <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-tint text-[10px] font-bold text-brand">{i + 1}</span>
-                          <p className="min-w-0 flex-1 text-sm leading-relaxed text-[#374151]">{a.text}</p>
-                          <div className="flex shrink-0 items-center gap-2 pt-0.5">
-                            <span className="whitespace-nowrap rounded-full bg-[#F3F4F6] px-2 py-0.5 text-[10px] font-medium text-[#6B7280]">{a.dept}</span>
-                            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-tint text-[9px] font-bold text-brand">{a.who}</span>
-                            <button
-                              onClick={() => !isDone && setDone((d) => ({ ...d, [a.key]: true }))}
-                              className="whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold"
-                              style={isDone ? { background: "#DCFCE7", color: "#16A34A" } : { background: "#FEF3C7", color: "#D97706" }}
-                            >
-                              {isDone ? "Completed" : "Pending"}
-                            </button>
-                          </div>
+                <ListCard icon={ClipboardList} label="ACTION ITEMS" color="#E8623A" to="/action-items" empty="No action items.">
+                  {actions.map((a) => (
+                    <div key={a.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+                      <div className="min-w-0 flex-1">
+                        <p className={`text-[14px] leading-snug ${a.status === "Pending" ? "text-ink" : "text-ink-tertiary"}`}>{a.text}</p>
+                        <div className="mt-0.5 text-[11px] text-ink-tertiary">
+                          {a.dept}
+                          {a.status === "Done" && a.by && <span className="text-green-600"> · Done by {a.by} · {a.at}</span>}
                         </div>
-                      );
-                    })}
-                    {!actions.length && <p className="py-3 text-sm text-[#6B7280]">No open actions for this guest.</p>}
-                  </div>
-                </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2 pt-0.5">
+                        <DateChip label={whenLabel(a.day, today)} />
+                        <TickPill done={a.status === "Done"} onToggle={() => setActionDone(a.id, a.status !== "Done", me.name)} />
+                      </div>
+                    </div>
+                  ))}
+                </ListCard>
 
                 <Card className="p-6">
                   <div className="mb-3 flex items-center justify-between">

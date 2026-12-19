@@ -15,6 +15,8 @@ import NotificationSettings from "./pages/NotificationSettings";
 import GuestChats from "./pages/GuestChats";
 import PreArrival from "./pages/PreArrival";
 import GuestProfile from "./pages/GuestProfile";
+import ActionItems from "./pages/ActionItems";
+import AnticipatedNeeds from "./pages/AnticipatedNeeds";
 import { GUESTS } from "./data/guests";
 import LineStaff from "./pages/LineStaff";
 import Team from "./pages/Team";
@@ -62,6 +64,8 @@ export const router = createBrowserRouter([
       { path: "/guests", element: <Navigate to={`/guests/${GUESTS[0].id}`} replace /> },
       { path: "/guest-chats", element: <GuestChats /> },
       { path: "/guests/:id", element: <GuestProfile /> },
+      { path: "/action-items", element: <ActionItems /> },
+      { path: "/anticipated-needs", element: <AnticipatedNeeds /> },
       { path: "/departments", element: <DepartmentsSetup /> },
       { path: "/departments/:slug", element: <DepartmentDetail /> },
       { path: "/settings/rooms-qr", element: <RoomsQrSetup /> },
