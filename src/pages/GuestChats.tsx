@@ -150,7 +150,7 @@ export default function GuestChats() {
               </div>
               <div className="min-h-0 flex-1 space-y-3 overflow-y-auto py-4">
                 {list.map((g) => (
-                  <button key={g.id} onClick={() => setSelectedId(g.id)} title={`${g.name} · Room ${g.room}`} aria-label={g.name} className="flex w-full justify-center">
+                  <button key={g.id} onClick={() => setSelectedId(g.id)} title={g.room ? `${g.name} · Room ${g.room}` : g.name} aria-label={g.name} className="flex w-full justify-center">
                     <span className={`flex h-11 w-11 items-center justify-center rounded-full font-display text-[13px] font-semibold ${g.tint} ${g.id === guest.id ? "ring-2 ring-ink/20 ring-offset-2" : ""}`}>{g.initials}</span>
                   </button>
                 ))}
@@ -205,7 +205,7 @@ export default function GuestChats() {
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-display text-[14px] font-semibold text-ink">{g.name}</span>
                         <span className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap">
-                          <span className="shrink-0 text-[12px] text-brand">Room {g.room}</span>
+                          {g.room && <span className="shrink-0 text-[12px] text-brand">Room {g.room}</span>}
                           <span className={`shrink-0 rounded-full px-1.5 py-px text-[10px] font-medium ${c.cls}`}>{c.text}</span>
                         </span>
                         <span className="mt-1 block truncate text-[12px] text-ink-secondary">{lm ? msgPreview(lm) : "No messages yet"}</span>
@@ -231,7 +231,7 @@ export default function GuestChats() {
             <div className="min-w-0 flex-1">
               <div className="font-display text-[16px] font-semibold leading-tight text-ink">{guest.name}</div>
               <div className="mt-0.5 text-[12px] text-ink-secondary">
-                Room {guest.room}{guest.nights > 0 && ` · ${guest.nights} Nights Stay`}
+                {guest.room && `Room ${guest.room}`}{guest.room && guest.nights > 0 && " · "}{guest.nights > 0 && `${guest.nights} Nights Stay`}
               </div>
             </div>
           </div>

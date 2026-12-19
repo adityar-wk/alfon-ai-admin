@@ -7,7 +7,7 @@ import { SIDE_PANEL, SIDE_ROW, sideRowTone, SideSearch, SideFilterButton } from 
 import { GUESTS, type Guest } from "../data/guests";
 import { type ChatMsg } from "../components/GuestChat";
 import { DateChip, MarkLine, NeedPill, TickPill } from "../components/GuestIntel";
-import { setActionDone, setNeedStatus, useActionItems, useNeeds, whenLabel } from "../data/guestIntel";
+import { dateLabel, setActionDone, setNeedStatus, useActionItems, useNeeds } from "../data/guestIntel";
 import { usePersona } from "../persona";
 import { useSelectedDate } from "../dateContext";
 
@@ -298,7 +298,7 @@ function GuestList({ activeId }: { activeId: number }) {
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-subtle font-display text-[12px] font-semibold text-ink">{g.initials}</span>
               <span className="min-w-0 flex-1 leading-tight">
                 <span className="block truncate font-display text-[14px] font-semibold text-ink">{g.name}</span>
-                <span className="block truncate text-[12px] text-ink-secondary">{g.room} · {STATUS_LABEL[g.status]}</span>
+                <span className="block truncate text-[12px] text-ink-secondary">{g.room && `${g.room} · `}{STATUS_LABEL[g.status]}</span>
               </span>
               <CountryCode country={g.country} />
             </Link>
@@ -314,10 +314,10 @@ export function seedChat(g: Guest): ChatMsg[] {
   // the two pre-arrival messages behind Elena Rossi's Action Item and Anticipated Needs (Guest Intelligence Specification, section 08)
   if (g.id === 12)
     return [
-      { from: "guest", text: "Hi! We're coming from Milan with our 3-month-old. Could we have a baby cot in the room?", time: "Yesterday, 6:40 PM" },
-      { from: "ai", text: "Hello Ms. Rossi, thank you for letting us know. I have noted the baby cot request for your room and shared it with the Housekeeping team.", time: "Yesterday, 6:40 PM" },
-      { from: "guest", text: "Our flight lands at 14:00. By the way, I'm vegetarian.", time: "Today, 8:15 AM" },
-      { from: "ai", text: "Thank you, Ms. Rossi. I have noted that you land at 14:00 and that you are vegetarian.", time: "Today, 8:15 AM" },
+      { from: "guest", text: "Hi! We're coming from Milan with our 3-month-old. Could we have a baby cot in the room?", time: "May 24, 6:40 PM" },
+      { from: "ai", text: "Hello Ms. Rossi, thank you for letting us know. I have noted the baby cot request for your room and shared it with the Housekeeping team.", time: "May 24, 6:40 PM" },
+      { from: "guest", text: "Our flight lands at 14:00. By the way, I'm vegetarian.", time: "May 25, 8:15 AM" },
+      { from: "ai", text: "Thank you, Ms. Rossi. I have noted that you land at 14:00 and that you are vegetarian.", time: "May 25, 8:15 AM" },
     ];
   if (g.status === "Arriving") return [];
   if (g.id === 2)
@@ -500,7 +500,7 @@ export default function GuestProfile() {
                     <Badge tone={guest.status === "In House" ? "success" : guest.status === "Arriving" ? "warning" : "neutral"}>{STATUS_LABEL[guest.status]}</Badge>
                   </div>
                   <div className="mb-4 flex flex-wrap items-center gap-x-2 text-[14px] text-ink-secondary">
-                    <CountryCode country={guest.country} /> {guest.country} <span>·</span> <RoomNo room={guest.room} /> <span>·</span> {guest.roomType}
+                    <CountryCode country={guest.country} /> {guest.country} {guest.room && <><span>·</span> <RoomNo room={guest.room} /></>} <span>·</span> {guest.roomType}
                   </div>
                   <div className="flex flex-wrap items-center gap-x-8 gap-y-2 text-[14px]">
                     <span className="flex items-center gap-2"><Calendar className="h-3.5 w-3.5 text-ink-tertiary" /> <span className="text-ink-tertiary">Check-in</span> <span className="font-medium text-ink">{guest.from}, 2025</span></span>
@@ -521,7 +521,7 @@ export default function GuestProfile() {
                   onEdit={() => setEditingSummary((e) => !e)}
                   onChange={(v) => setSummaryOverride((o) => ({ ...o, [guest.id]: v }))}
                 />
-                <ListCard icon={Lightbulb} label="ANTICIPATED NEEDS" color="#B45309" to="/anticipated-needs" empty="No anticipated needs yet.">
+                <ListCard icon={Lightbulb} label="ANTICIPATED NEEDS" color="#B45309" to={`/anticipated-needs?guest=${guest.id}`} empty="No anticipated needs yet.">
                   {needs.map((n) => (
                     <div key={n.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
                       <div className="min-w-0 flex-1">
@@ -529,8 +529,8 @@ export default function GuestProfile() {
                         <MarkLine status={n.status} by={n.by} at={n.at} />
                       </div>
                       <div className="flex shrink-0 items-center gap-2 pt-0.5">
-                        <DateChip label={whenLabel(n.when, today)} />
-                        <NeedPill status={n.status} onChange={(st) => setNeedStatus(n.id, st, me.name)} />
+                        <DateChip label={dateLabel(guest, n.when)} />
+                        <NeedPill status={n.status} onChange={(st) => setNeedStatus(n.id, st, me.name, today)} />
                       </div>
                     </div>
                   ))}
@@ -570,7 +570,7 @@ export default function GuestProfile() {
               </div>
 
               <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
-                <ListCard icon={ClipboardList} label="ACTION ITEMS" color="#E8623A" to="/action-items" empty="No action items.">
+                <ListCard icon={ClipboardList} label="ACTION ITEMS" color="#E8623A" to={`/action-items?guest=${guest.id}`} empty="No action items.">
                   {actions.map((a) => (
                     <div key={a.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
                       <div className="min-w-0 flex-1">
@@ -581,8 +581,8 @@ export default function GuestProfile() {
                         </div>
                       </div>
                       <div className="flex shrink-0 items-center gap-2 pt-0.5">
-                        <DateChip label={whenLabel(a.day, today)} />
-                        <TickPill done={a.status === "Done"} onToggle={() => setActionDone(a.id, a.status !== "Done", me.name)} />
+                        <DateChip label={dateLabel(guest, a.day)} />
+                        <TickPill done={a.status === "Done"} onToggle={() => setActionDone(a.id, a.status !== "Done", me.name, today)} />
                       </div>
                     </div>
                   ))}
@@ -649,7 +649,7 @@ function EditGuestModal({ guest, onClose, onSave }: { guest: Guest; onClose: () 
     room: guest.room, roomType: guest.roomType, from: guest.from, to: guest.to, nights: String(guest.nights),
   });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((x) => ({ ...x, [k]: e.target.value }));
-  const valid = f.name.trim() && f.room.trim();
+  const valid = f.name.trim();
   const save = () => {
     const name = f.name.trim();
     onSave({
@@ -686,7 +686,7 @@ function EditGuestModal({ guest, onClose, onSave }: { guest: Guest; onClose: () 
         <Field label="Guest type">
           <Select value={f.type} onChange={set("type")}><option>Leisure</option><option>Business</option></Select>
         </Field>
-        <Field label="Room" required><Input value={f.room} onChange={set("room")} /></Field>
+        <Field label="Room"><Input value={f.room} onChange={set("room")} placeholder="Not assigned yet" /></Field>
         <Field label="Room type"><Input value={f.roomType} onChange={set("roomType")} /></Field>
         <Field label="Nights"><Input inputMode="numeric" value={f.nights} onChange={set("nights")} /></Field>
         <Field label="Check-in"><Input value={f.from} onChange={set("from")} placeholder="May 14" /></Field>

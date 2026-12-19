@@ -49,7 +49,7 @@ export function GlobalSearch() {
       out.push({ key: `t-${t.id}`, group: "Tasks", title: t.title, sub: `${t.guest} · Room ${t.room} · ${t.dept}`, to: `/tasks?open=${t.id}`, icon: CheckSquare }),
     );
     GUESTS.filter((g) => has(g.name, g.room, g.roomType)).slice(0, 5).forEach((g) =>
-      out.push({ key: `g-${g.id}`, group: "Guests", title: g.name, sub: `Room ${g.room} · ${g.roomType}`, to: `/guests/${g.id}`, icon: UserRound }),
+      out.push({ key: `g-${g.id}`, group: "Guests", title: g.name, sub: g.room ? `Room ${g.room} · ${g.roomType}` : g.roomType, to: `/guests/${g.id}`, icon: UserRound }),
     );
     INITIAL.filter((m) => inScope(m.dept) && has(m.name, m.role, m.dept)).slice(0, 4).forEach((m) =>
       out.push({ key: `s-${m.id}`, group: "Team", title: m.name, sub: `${m.role} · ${m.dept}`, to: "/team", icon: Users }),
