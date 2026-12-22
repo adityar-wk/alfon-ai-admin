@@ -45,12 +45,10 @@ const mins = (m: number) => {
 const secs = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}m ${String(Math.round(s % 60)).padStart(2, "0")}s` : `${Math.round(s)} sec`);
 const count = (n: number) => n.toLocaleString("en-US");
 
-/** "10:00 to 11:00 AM", or "11:00 AM to 12:00 PM" when the hour crosses noon */
+/** the hour in 24-hour time, like "10:00 to 11:00" or "23:00 to 00:00" */
 const hourRange = (h: number) => {
-  const t = (x: number) => ({ n: x % 12 === 0 ? 12 : x % 12, m: x % 24 < 12 ? "AM" : "PM" });
-  const a = t(h), b = t(h + 1);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return a.m === b.m ? `${pad(a.n)}:00 to ${pad(b.n)}:00 ${a.m}` : `${pad(a.n)}:00 ${a.m} to ${pad(b.n)}:00 ${b.m}`;
+  const pad = (n: number) => String(n % 24).padStart(2, "0");
+  return `${pad(h)}:00 to ${pad(h + 1)}:00`;
 };
 
 /** one row for each of the given departments that has data */

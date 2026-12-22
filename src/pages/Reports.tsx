@@ -186,6 +186,8 @@ export default function Reports() {
   const list = manager ? [...REPORTS.filter((r) => r.key !== "language" && r.key !== "compensation"), AUDIT_REPORT] : REPORTS;
   const scopeLabel = manager ? scopeDepts.join(", ") : "All departments";
   const [active, setActive] = useState<Report | null>(null);
+  // for a report with two tables: 0 shows the first, 1 shows the second
+  const [view, setView] = useState(0);
   const deptOptions = manager ? scopeDepts : ALL_DEPTS;
   const [filters, setFilters] = useState<Filters>({ from: daysAgo(6), to: daysAgo(0), depts: deptOptions });
   const [applied, setApplied] = useState<Filters>({ from: daysAgo(6), to: daysAgo(0), depts: deptOptions });
@@ -226,6 +228,7 @@ export default function Reports() {
     setFilters(fresh);
     setApplied(fresh);
     setDeptOpen(false);
+    setView(0);
     setActive(r);
   };
 
@@ -241,6 +244,7 @@ export default function Reports() {
   // a report with a second table: worked out from the departments still shown after filtering
   const secondRows = active?.second && reportRows.length ? active.second.build(reportRows.map((r) => r[0])) : null;
   const secondExport = active?.second && secondRows ? { title: active.second.title, cols: active.second.cols, widths: active.second.widths, rows: secondRows } : undefined;
+  const onSecond = !!active?.second && view === 1;
   const noDept = !!active?.noDeptFilter;
   const meta = [`Period: ${niceDate(applied.from)} - ${niceDate(applied.to)}`, ...(noDept ? [] : [`Department: ${appliedLabel}`]), `Generated for: ${scopeLabel}`];
   const rangeOk = !!filters.from && !!filters.to && filters.from <= filters.to && (noDept || filters.depts.length > 0);
@@ -277,6 +281,21 @@ export default function Reports() {
 
       {active && (
         <Overlay onClose={() => setActive(null)} title={active.title} wide extraWide={active.cols.length >= 7} huge={active.cols.length >= 9 || !!active.nowrap}>
+          {active.second && (
+            <div role="tablist" className="flex flex-wrap gap-2 border-b border-line px-6 py-3.5">
+              {[active.sectionTitle ?? "Table 1", active.second.title].map((label, i) => (
+                <button
+                  key={label}
+                  role="tab"
+                  aria-selected={view === i}
+                  onClick={() => setView(i)}
+                  className={`rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors ${view === i ? "bg-brand text-white" : "bg-white text-ink-secondary ring-1 ring-inset ring-line hover:bg-subtle"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="border-b border-line bg-subtle/40 px-6 py-4">
             <div className="mb-2.5 flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-tertiary">Filters</span>
@@ -326,20 +345,20 @@ export default function Reports() {
             <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-secondary">
               <span><span className="text-ink-tertiary">Period</span> {niceDate(applied.from)} – {niceDate(applied.to)}</span>
               {!noDept && <span><span className="text-ink-tertiary">{applied.depts.length === 1 ? "Department" : "Departments"}</span> {appliedLabel}</span>}
-              <span className="text-ink-tertiary">{reportRows.length} {reportRows.length === 1 ? "row" : "rows"}</span>
+              <span className="text-ink-tertiary">{onSecond ? secondRows?.length ?? 0 : reportRows.length} {(onSecond ? secondRows?.length ?? 0 : reportRows.length) === 1 ? "row" : "rows"}</span>
             </div>
-            {active.sectionTitle && <h3 className="mb-2 text-[13px] font-semibold text-ink">{active.sectionTitle}</h3>}
+            {!onSecond && (
             <div className="overflow-x-auto">
               <ReportTable r={{ ...active, rows: shownRows }} totalRow={!limited && exportRows.length > reportRows.length} />
             </div>
-            {limited && (
+            )}
+            {limited && !onSecond && (
               <p className="pt-4 text-center text-[13px] text-ink-secondary">
                 Showing {shownRows.length} of {reportRows.length} rows. Download the PDF or CSV to see the complete list.
               </p>
             )}
-            {active.second && secondRows && (
-              <div className="mt-6">
-                <h3 className="mb-2 text-[13px] font-semibold text-ink">{active.second.title}</h3>
+            {active.second && secondRows && onSecond && (
+              <div>
                 <div className="overflow-x-auto">
                   <ReportTable r={{ key: active.key, title: active.second.title, icon: active.icon, desc: "", action: active.action, cols: active.second.cols, rows: secondRows }} />
                 </div>
