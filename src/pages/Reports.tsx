@@ -63,6 +63,8 @@ type Report = {
   noDeptFilter?: boolean;
   /** ISO date of each row, so the date filter can narrow the rows */
   dates?: string[];
+  /** where a row spans a date range (a reservation), the ISO end date of each row; the row stays when its range overlaps the chosen period */
+  ends?: string[];
   /** department of each row, for reports that do not show a Department column but still follow the department filter */
   depts?: string[];
 };
@@ -106,7 +108,7 @@ const REPORTS: Report[] = [
   },
   {
     key: "satisfaction", title: "Guest Satisfaction Report", icon: Star, action: "generate",
-    desc: "Sentiment signals picked up from guest chats, with the task type, guest and room.",
+    desc: "Sentiment signals picked up from guest chats, with the guest, room and reservation dates.",
     cols: GUEST_SATISFACTION_COLS, widths: GUEST_SATISFACTION_WIDTHS, noDeptFilter: true, preview: PREVIEW_ROWS,
     rows: [], // one row per sentiment signal, built when the report opens
   },
@@ -153,7 +155,7 @@ type Filters = { from: string; to: string; depts: string[] };
 /** rows narrowed to the chosen department (only reports that have a department column can be narrowed) and, where rows carry a date, to the chosen period */
 function filterRows(r: Report, f: Filters): string[][] {
   const di = r.cols.findIndex((c) => /^(department|dept)$/i.test(c));
-  const inRange = (i: number) => !r.dates || (r.dates[i] >= f.from && r.dates[i] <= f.to);
+  const inRange = (i: number) => !r.dates || (r.ends ? r.dates[i] <= f.to && r.ends[i] >= f.from : r.dates[i] >= f.from && r.dates[i] <= f.to);
   const deptOk = (row: string[], i: number) => (di >= 0 ? f.depts.includes(row[di]) : r.depts ? f.depts.includes(r.depts[i]) : true);
   if (di < 0 && !r.dates && !r.depts) return r.rows;
   return r.rows.filter((row, i) => deptOk(row, i) && inRange(i));
@@ -377,7 +379,7 @@ function ReportTable({ r, totalRow }: { r: Report; totalRow?: boolean }) {
           {r.rows.map((row, i) => (
             <tr key={i} className={`border-b border-line/50 last:border-0 ${totalRow && i === r.rows.length - 1 ? "bg-subtle/60 font-semibold" : ""}`}>
               {row.map((c, j) => (
-                <td key={j} className={`${dense ? "py-3 pl-4 pr-2" : "py-3.5 pl-6 pr-3"} ${r.nowrap || r.cols[j] === "Department" || (r.cols.length >= 7 && !r.wrap) ? "whitespace-nowrap" : r.wrap && ["Amount", "Status", "Date", "Time", "Room No", "SLA Status", "Completion Time"].includes(r.cols[j]) ? "whitespace-nowrap" : ""}`}>
+                <td key={j} className={`${dense ? "py-3 pl-4 pr-2" : "py-3.5 pl-6 pr-3"} ${r.nowrap || r.cols[j] === "Department" || r.cols[j] === "Reservation" || (r.cols.length >= 7 && !r.wrap) ? "whitespace-nowrap" : r.wrap && ["Amount", "Status", "Date", "Time", "Room No", "SLA Status", "Completion Time"].includes(r.cols[j]) ? "whitespace-nowrap" : ""}`}>
                   {r.cols[j] === "Status" ? (
                     <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium ${STATUS_PILL[c.toLowerCase()] ?? "bg-amber-50 text-amber-700"}`}>{c}</span>
                   ) : r.cols[j] === "SLA Status" && SLA_PILL[c] ? (
