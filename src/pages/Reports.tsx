@@ -26,6 +26,7 @@ import { AUDIT, TASKS } from "../data/tasks";
 import { usePersona } from "../persona";
 import { ScopePicker } from "../components/ScopePicker";
 import { TEAM_PERF_COLS, TEAM_PERF_WIDTHS, teamPerfRows, teamPerfTotal } from "../data/teamPerformance";
+import { LANGUAGE_COLS, LANGUAGE_WIDTHS, NATIONALITY_COLS, NATIONALITY_WIDTHS, languageRows, nationalityRows } from "../data/languageOrigin";
 import { RESPONSE_DEPT_COLS, RESPONSE_DEPT_WIDTHS, RESPONSE_CHANNEL_COLS, RESPONSE_CHANNEL_WIDTHS, responseDeptRows, responseChannelRows } from "../data/responseTime";
 import { SLA_BREACH_COLS, SLA_BREACH_WIDTHS, slaBreachReportData } from "../data/slaBreachReport";
 import { GUEST_SATISFACTION_COLS, GUEST_SATISFACTION_WIDTHS, guestSatisfactionData } from "../data/guestSatisfaction";
@@ -66,7 +67,7 @@ type Report = {
   /** heading above the table, for a report that has two tables */
   sectionTitle?: string;
   /** a second table shown and downloaded under the first; it is worked out from the departments left after filtering */
-  second?: { title: string; cols: string[]; widths?: number[]; build: (depts: string[]) => string[][] };
+  second?: { title: string; cols: string[]; widths?: number[]; build: (depts: string[]) => string[][]; /** rows shown on screen; the downloads hold all of them */ preview?: number };
   /** ISO date of each row, so the date filter can narrow the rows */
   dates?: string[];
   /** where a row spans a date range (a reservation), the ISO end date of each row; the row stays when its range overlaps the chosen period */
@@ -133,9 +134,10 @@ const REPORTS: Report[] = [
   },
   {
     key: "language", title: "Language & Guest Origin Report", icon: Globe, action: "generate",
-    desc: "Guest nationality and preferred communication language distribution.",
-    cols: ["Nationality", "Share", "Top language"],
-    rows: [["United Kingdom", "28%", "English"], ["United States", "24%", "English"], ["France", "18%", "French"], ["UAE", "16%", "Arabic"], ["India", "8%", "Hindi"]],
+    desc: "The languages guests chat in, and where guests come from, with their top language and request.",
+    sectionTitle: "Communication Language", cols: LANGUAGE_COLS, widths: LANGUAGE_WIDTHS, preview: PREVIEW_ROWS, noDeptFilter: true,
+    rows: [], // built when the report opens
+    second: { title: "Guest Nationality", cols: NATIONALITY_COLS, widths: NATIONALITY_WIDTHS, build: nationalityRows, preview: PREVIEW_ROWS },
   },
 ];
 
@@ -215,6 +217,7 @@ export default function Reports() {
     }
     if (r.key === "task") r = { ...r, ...taskReportData() };
     if (r.key === "breach") r = { ...r, ...slaBreachReportData() };
+    if (r.key === "language") r = { ...r, rows: languageRows() };
     if (r.key === "response") r = { ...r, rows: responseDeptRows(ALL_DEPTS) };
     if (r.key === "complaint") r = { ...r, ...complaintReportData() };
     if (r.key === "satisfaction") r = { ...r, ...guestSatisfactionData() };
@@ -245,6 +248,9 @@ export default function Reports() {
   const secondRows = active?.second && reportRows.length ? active.second.build(reportRows.map((r) => r[0])) : null;
   const secondExport = active?.second && secondRows ? { title: active.second.title, cols: active.second.cols, widths: active.second.widths, rows: secondRows } : undefined;
   const onSecond = !!active?.second && view === 1;
+  const secondLimit = active?.second?.preview;
+  const secondLimited = !!secondRows && !!secondLimit && secondRows.length > secondLimit;
+  const secondShown = secondRows && secondLimited ? secondRows.slice(0, secondLimit) : secondRows;
   const noDept = !!active?.noDeptFilter;
   const meta = [`Period: ${niceDate(applied.from)} - ${niceDate(applied.to)}`, ...(noDept ? [] : [`Department: ${appliedLabel}`]), `Generated for: ${scopeLabel}`];
   const rangeOk = !!filters.from && !!filters.to && filters.from <= filters.to && (noDept || filters.depts.length > 0);
@@ -360,9 +366,14 @@ export default function Reports() {
             {active.second && secondRows && onSecond && (
               <div>
                 <div className="overflow-x-auto">
-                  <ReportTable r={{ key: active.key, title: active.second.title, icon: active.icon, desc: "", action: active.action, cols: active.second.cols, rows: secondRows }} />
+                  <ReportTable r={{ key: active.key, title: active.second.title, icon: active.icon, desc: "", action: active.action, cols: active.second.cols, rows: secondShown ?? secondRows }} />
                 </div>
               </div>
+            )}
+            {secondLimited && onSecond && secondRows && secondShown && (
+              <p className="pt-4 text-center text-[13px] text-ink-secondary">
+                Showing {secondShown.length} of {secondRows.length} rows. Download the PDF or CSV to see the complete list.
+              </p>
             )}
             {!reportRows.length && <p className="pt-4 text-center text-[13px] text-ink-tertiary">Nothing to report for this filter.</p>}
           </div>

@@ -12,7 +12,8 @@ export function saveBlob(blob: Blob, name: string) {
   URL.revokeObjectURL(a.href);
 }
 
-const pdfEscape = (s: string) => s.replace(/[^\x20-\x7E]/g, " ").replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+// the PDF font holds plain characters only: accents are dropped (Türkiye prints as Turkiye) and long dashes become a hyphen
+const pdfEscape = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\u2013\u2014]/g, "-").replace(/[^\x20-\x7E]/g, " ").replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
 const fitPdf = (s: string, width: number, size: number) => {
   const max = Math.max(1, Math.floor(width / (size * 0.5)));
   return s.length > max ? `${s.slice(0, Math.max(1, max - 3))}...` : s;
