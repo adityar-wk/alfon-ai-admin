@@ -170,7 +170,7 @@ const MENU_ITEMS = [
 ];
 
 const REPORTS: { name: string; desc: string }[] = [
-  { name: "Action Report", desc: "All proactive guest actions flagged by Alfon AI — department, assignee, and completion status." },
+  { name: "Guest Action Report", desc: "Anticipated needs ALFON suggested for guests, with where they came from, the department, status and who marked them." },
   { name: "Pre-Arrival Preference Report", desc: "Amenity preparation guide per arriving guest — dietary, minibar, room setup, and special requests." },
   { name: "Task Report", desc: "Breakdown of all tasks by department, status, and response time." },
   { name: "Complaint Report", desc: "Guest complaints logged, their category, and resolution status." },

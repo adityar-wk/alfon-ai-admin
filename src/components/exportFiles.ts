@@ -19,6 +19,23 @@ const fitPdf = (s: string, width: number, size: number) => {
   return s.length > max ? `${s.slice(0, Math.max(1, max - 3))}...` : s;
 };
 
+/** break text into lines that fit a column width (at most 4 lines; the last one is cut with ... if the text is longer) */
+const wrapPdf = (s: string, width: number, size: number, maxLines = 4): string[] => {
+  const max = Math.max(1, Math.floor(width / (size * 0.5)));
+  if (s.length <= max) return [s];
+  const lines: string[] = [];
+  let cur = "";
+  for (const w of s.split(" ")) {
+    if (!cur) cur = w;
+    else if (cur.length + 1 + w.length <= max) cur += ` ${w}`;
+    else { lines.push(cur); cur = w; }
+  }
+  if (cur) lines.push(cur);
+  const cut = lines.slice(0, maxLines).map((l) => fitPdf(l, width, size));
+  if (lines.length > maxLines) cut[maxLines - 1] = fitPdf(`${lines[maxLines - 1]}...`.slice(0, max), width, size);
+  return cut;
+};
+
 /** one-page-or-more PDF of the same rows the CSV uses, with no extra library */
 export function downloadPdf(r: PdfTable, rows: string[][], meta: string[], extra?: PdfSection) {
   const wide = r.cols.length >= 7 || !!r.notes;
@@ -88,22 +105,23 @@ export function downloadPdf(r: PdfTable, rows: string[][], meta: string[], extra
 
   header(false);
   if (!rows.length) txt("F1", 10, M, y, "Nothing to report for this filter.", "0.45 0.45 0.45");
-  for (const row of rows) {
-    if (y < M + 16) nextPage();
-    row.forEach((c, i) => txt("F1", BODY, colXs[i], y, fitPdf(String(c), colWs[i] - 8, BODY)));
-    y -= 16;
-  }
+  // a long cell wraps onto more lines, and the row grows to fit it
+  const drawRow = (row: string[]) => {
+    const cells = row.map((c, i) => wrapPdf(String(c), colWs[i] - 8, BODY));
+    const lineH = BODY + 2;
+    const extraH = (Math.max(...cells.map((l) => l.length)) - 1) * lineH;
+    if (y - extraH < M + 16) nextPage();
+    cells.forEach((ls, i) => ls.forEach((l, k) => txt("F1", BODY, colXs[i], y - k * lineH, l)));
+    y -= 16 + extraH;
+  };
+  for (const row of rows) drawRow(row);
   if (extra) {
     setCols(extra.cols, extra.widths);
     curTitle = extra.title;
     y -= 14;
     if (y < M + 90) nextPage(); // not enough room for the heading and a row: the new page prints the heading itself
     else tableHead();
-    for (const row of extra.rows) {
-      if (y < M + 16) nextPage();
-      row.forEach((c, i) => txt("F1", BODY, colXs[i], y, fitPdf(String(c), colWs[i] - 8, BODY)));
-      y -= 16;
-    }
+    for (const row of extra.rows) drawRow(row);
   }
   pages.push(cmds);
 

@@ -26,6 +26,7 @@ import { AUDIT, TASKS } from "../data/tasks";
 import { usePersona } from "../persona";
 import { ScopePicker } from "../components/ScopePicker";
 import { TEAM_PERF_COLS, TEAM_PERF_WIDTHS, teamPerfRows, teamPerfTotal } from "../data/teamPerformance";
+import { GUEST_ACTION_COLS, GUEST_ACTION_WIDTHS, guestActionReportData } from "../data/guestActionReport";
 import { PRE_ARRIVAL_COLS, PRE_ARRIVAL_WIDTHS, preArrivalReportData } from "../data/preArrivalReport";
 import { LANGUAGE_COLS, LANGUAGE_WIDTHS, NATIONALITY_COLS, NATIONALITY_WIDTHS, languageRows, nationalityRows } from "../data/languageOrigin";
 import { RESPONSE_DEPT_COLS, RESPONSE_DEPT_WIDTHS, RESPONSE_CHANNEL_COLS, RESPONSE_CHANNEL_WIDTHS, responseDeptRows, responseChannelRows } from "../data/responseTime";
@@ -79,10 +80,10 @@ type Report = {
 
 const REPORTS: Report[] = [
   {
-    key: "action", title: "Action Report", icon: Bell, action: "generate",
-    desc: "All proactive guest actions flagged by Alfon AI — department, assignee, and completion status.",
-    cols: ["Action", "Department", "Assignee", "Status"],
-    rows: [["Offer early check-in", "Front Desk", "Sarah K.", "Completed"], ["Arrange baby cot", "Housekeeping", "Lisa M.", "In progress"], ["Prepare vegetarian welcome", "Food & Beverage", "Tom H.", "Pending"]],
+    key: "action", title: "Guest Action Report", icon: Bell, action: "generate",
+    desc: "Anticipated needs ALFON suggested for guests, with where they came from, the department, status and who marked them.",
+    cols: GUEST_ACTION_COLS, widths: GUEST_ACTION_WIDTHS, wrap: true, preview: PREVIEW_ROWS,
+    rows: [], // one row per anticipated need, built when the report opens
   },
   {
     key: "prearrival", title: "Pre-Arrival Preference Report", icon: ClipboardCheck, action: "download",
@@ -218,6 +219,7 @@ export default function Reports() {
     }
     if (r.key === "task") r = { ...r, ...taskReportData() };
     if (r.key === "breach") r = { ...r, ...slaBreachReportData() };
+    if (r.key === "action") r = { ...r, ...guestActionReportData() };
     if (r.key === "prearrival") r = { ...r, ...preArrivalReportData() };
     if (r.key === "language") r = { ...r, rows: languageRows() };
     if (r.key === "response") r = { ...r, rows: responseDeptRows(ALL_DEPTS) };
@@ -404,6 +406,8 @@ const STATUS_PILL: Record<string, string> = {
   completed: "bg-green-50 text-green-700",
   "in progress": "bg-blue-50 text-blue-700",
   void: "bg-gray-100 text-gray-500",
+  done: "bg-green-50 text-green-700",
+  "not needed": "bg-gray-100 text-gray-500",
 };
 const SENTIMENT_PILL: Record<string, string> = {
   Positive: "bg-green-50 text-green-700",
@@ -437,7 +441,7 @@ function ReportTable({ r, totalRow }: { r: Report; totalRow?: boolean }) {
           {r.rows.map((row, i) => (
             <tr key={i} className={`border-b border-line/50 last:border-0 ${totalRow && i === r.rows.length - 1 ? "bg-subtle/60 font-semibold" : ""}`}>
               {row.map((c, j) => (
-                <td key={j} className={`${dense ? "py-3 pl-4 pr-2" : "py-3.5 pl-6 pr-3"} ${r.nowrap || r.cols[j] === "Department" || r.cols[j] === "Reservation" || (r.cols.length >= 7 && !r.wrap) ? "whitespace-nowrap" : r.wrap && ["Amount", "Status", "Date", "Time", "Room No", "SLA Status", "Completion Time", "Arrival", "Room", "Nights"].includes(r.cols[j]) ? "whitespace-nowrap" : ""}`}>
+                <td key={j} className={`${dense ? "py-3 pl-4 pr-2" : "py-3.5 pl-6 pr-3"} ${r.nowrap || r.cols[j] === "Department" || r.cols[j] === "Reservation" || (r.cols.length >= 7 && !r.wrap) ? "whitespace-nowrap" : r.wrap && ["Amount", "Status", "Date", "Time", "Room No", "SLA Status", "Completion Time", "Arrival", "Room", "Nights", "Generated At", "Marked By"].includes(r.cols[j]) ? "whitespace-nowrap" : ""}`}>
                   {r.cols[j] === "Status" ? (
                     <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium ${STATUS_PILL[c.toLowerCase()] ?? "bg-amber-50 text-amber-700"}`}>{c}</span>
                   ) : r.cols[j] === "SLA Status" && SLA_PILL[c] ? (
