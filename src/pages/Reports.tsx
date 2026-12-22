@@ -251,10 +251,10 @@ export default function Reports() {
                 ))}
               </div>
             </div>
-            <div className="grid grid-cols-[1fr_1fr_1.3fr_auto] items-end gap-3">
+            <div className="grid grid-cols-2 items-end gap-3 md:grid-cols-[1fr_1fr_1.3fr_auto]">
               <Field label="From"><Input type="date" value={filters.from} max={filters.to || undefined} onChange={(e) => setFilters((f) => ({ ...f, from: e.target.value }))} /></Field>
               <Field label="To"><Input type="date" value={filters.to} min={filters.from || undefined} onChange={(e) => setFilters((f) => ({ ...f, to: e.target.value }))} /></Field>
-              <div className="relative">
+              <div className="relative col-span-2 md:col-span-1">
                 <div className="mb-1.5 text-[13px] font-medium text-ink">Departments</div>
                 <button
                   type="button"
@@ -281,7 +281,7 @@ export default function Reports() {
                   </div>
                 )}
               </div>
-              <Button onClick={() => { setApplied(filters); setDeptOpen(false); }} disabled={!rangeOk} className="disabled:opacity-40">Apply filter</Button>
+              <Button onClick={() => { setApplied(filters); setDeptOpen(false); }} disabled={!rangeOk} className="col-span-2 disabled:opacity-40 md:col-span-1">Apply filter</Button>
             </div>
           </div>
 
@@ -336,8 +336,9 @@ const SLA_PILL: Record<string, string> = {
 
 function ReportTable({ r, totalRow }: { r: Report; totalRow?: boolean }) {
   const dense = r.cols.length >= 10; // many columns: smaller text and tighter spacing so the table stays tidy
+  // the wrapper below scrolls sideways when the screen is narrower than the table (tablet, mobile)
   return (
-    <div className="overflow-hidden rounded-[20px] border border-line/40 bg-white shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
+    <div className="overflow-x-auto rounded-[20px] border border-line/40 bg-white shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
       <table className={`w-full text-left ${dense ? "text-[12.5px]" : "text-[13px]"}`}>
         <thead>
           <tr className={`bg-[#F4F4F5] uppercase tracking-wide text-[#6B7280] ${dense ? "text-[11px]" : "text-[12px]"}`}>
