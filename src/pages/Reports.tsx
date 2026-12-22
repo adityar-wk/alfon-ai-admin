@@ -25,7 +25,7 @@ import { Button, Field, Select, Input } from "../components/ui";
 import { AUDIT, TASKS } from "../data/tasks";
 import { usePersona } from "../persona";
 import { ScopePicker } from "../components/ScopePicker";
-import { TEAM_PERF_COLS, teamPerfRows, teamPerfTotal } from "../data/teamPerformance";
+import { TEAM_PERF_COLS, TEAM_PERF_WIDTHS, teamPerfRows, teamPerfTotal } from "../data/teamPerformance";
 import { SAT_COLS, SAT_NOTES, satisfactionRows, satisfactionTotal } from "../data/guestSatisfaction";
 import { useCompensationSettings } from "../data/compensation";
 import { COMPENSATION_REPORT_WIDTHS, compensationReportCols, compensationReportData } from "../data/compensationReport";
@@ -92,8 +92,8 @@ const REPORTS: Report[] = [
   },
   {
     key: "team", title: "Team Performance Report", icon: Users, action: "generate",
-    desc: "On-time completion, time taken, delays, reopens, escalations and complaints by department.",
-    cols: TEAM_PERF_COLS,
+    desc: "Task volume, SLA compliance, average resolution time, complaints and compensation by department.",
+    cols: TEAM_PERF_COLS, widths: TEAM_PERF_WIDTHS,
     rows: teamPerfRows(["Housekeeping", "Front Desk", "Room Service", "Engineering", "Concierge", "Guest Services", "Food & Beverage"]),
   },
   {
@@ -360,7 +360,7 @@ function ReportTable({ r, totalRow }: { r: Report; totalRow?: boolean }) {
           {r.rows.map((row, i) => (
             <tr key={i} className={`border-b border-line/50 last:border-0 ${totalRow && i === r.rows.length - 1 ? "bg-subtle/60 font-semibold" : ""}`}>
               {row.map((c, j) => (
-                <td key={j} className={`${dense ? "py-3 pl-4 pr-2" : "py-3.5 pl-6 pr-3"} ${r.nowrap || (r.cols.length >= 7 && !r.wrap) ? "whitespace-nowrap" : r.wrap && ["Amount", "Status", "Date", "Time", "Room No", "SLA Status", "Completion Time"].includes(r.cols[j]) ? "whitespace-nowrap" : ""}`}>
+                <td key={j} className={`${dense ? "py-3 pl-4 pr-2" : "py-3.5 pl-6 pr-3"} ${r.nowrap || r.cols[j] === "Department" || (r.cols.length >= 7 && !r.wrap) ? "whitespace-nowrap" : r.wrap && ["Amount", "Status", "Date", "Time", "Room No", "SLA Status", "Completion Time"].includes(r.cols[j]) ? "whitespace-nowrap" : ""}`}>
                   {r.cols[j] === "Status" ? (
                     <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium ${STATUS_PILL[c.toLowerCase()] ?? "bg-amber-50 text-amber-700"}`}>{c}</span>
                   ) : r.cols[j] === "SLA Status" && SLA_PILL[c] ? (

@@ -174,7 +174,7 @@ const REPORTS: { name: string; desc: string }[] = [
   { name: "Pre-Arrival Preference Report", desc: "Amenity preparation guide per arriving guest — dietary, minibar, room setup, and special requests." },
   { name: "Task Report", desc: "Breakdown of all tasks by department, status, and response time." },
   { name: "Complaint Report", desc: "Guest complaints logged, their category, and resolution status." },
-  { name: "Team Performance Report", desc: "On-time completion, time taken, delays, reopens, escalations and complaints by department." },
+  { name: "Team Performance Report", desc: "Task volume, SLA compliance, average resolution time, complaints and compensation by department." },
   { name: "Guest Satisfaction Report", desc: "Complaints against total tasks by department, with a satisfaction level." },
   { name: "SLA Breach Report", desc: "Tasks that missed their SLA escalation window, by department." },
   { name: "Response Time Report", desc: "Average and peak response times across departments and channels." },
