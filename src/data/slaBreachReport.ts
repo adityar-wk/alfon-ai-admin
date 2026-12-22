@@ -2,10 +2,10 @@
  * Sample rows for the SLA Breach Report: one row per guest task that went past its SLA time, newest first.
  * Internal tasks have no SLA and never appear here (BR-03).
  *
- * Date and Time: when the guest's request came in, which is when the SLA timer starts. Hotel local time.
+ * Date and Time: when the task was created (the request came in). Hotel local time.
  * SLA Target: the hotel's resolution time for that service.
  * Completion Time: how long the task took, from the request coming in until it was marked done, like "42 min".
- *   "Still open" while nobody has finished it.
+ *   A hyphen while nobody has finished it.
  * Breach Duration: Completion Time minus SLA Target. For a task still open, how far past the target it is so far.
  * Assigned Staff shows "Unassigned" while nobody has accepted the task.
  */
@@ -18,17 +18,19 @@ export const SLA_BREACH_WIDTHS = [1.2, 0.7, 0.8, 1.1, 1.5, 1.3, 1.0, 1.4, 1.3];
 
 const SYSTEM = "System";
 const UNASSIGNED = "Unassigned";
+const NONE = "-";
 
 const fmt = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m` : `${m} min`);
 
+// Logged By: a staff name when someone made the task by hand, "System" when the AI made it from a guest chat.
 // day = days before today, target = SLA target in minutes,
 // took = minutes the task took (null while still open), over = minutes past the target so far (only for open tasks).
 type Seed = { day: number; time: string; room: string; by: string; dept: string; to: string; target: number; took: number | null; over?: number };
 const SEED: Seed[] = [
-  { day: 0, time: "09:42", room: "2205", by: SYSTEM, dept: "Engineering", to: "Mike R.", target: 30, took: null, over: 18 },
-  { day: 0, time: "08:20", room: "1209", by: SYSTEM, dept: "Housekeeping", to: UNASSIGNED, target: 30, took: null, over: 130 },
-  { day: 0, time: "08:05", room: "908", by: SYSTEM, dept: "Room Service", to: "Anna P.", target: 30, took: 44 },
-  { day: 1, time: "14:10", room: "1802", by: SYSTEM, dept: "Engineering", to: "Mike R.", target: 45, took: 65 },
+  { day: 0, time: "09:42", room: "2205", by: "Sarah K.", dept: "Engineering", to: "Mike R.", target: 30, took: null, over: 18 },
+  { day: 0, time: "08:20", room: "1209", by: "Maria S.", dept: "Housekeeping", to: UNASSIGNED, target: 30, took: null, over: 130 },
+  { day: 0, time: "08:05", room: "908", by: "Priya N.", dept: "Room Service", to: "Anna P.", target: 30, took: 44 },
+  { day: 1, time: "14:10", room: "1802", by: "Sarah K.", dept: "Engineering", to: "Mike R.", target: 45, took: 65 },
   { day: 2, time: "16:00", room: "602", by: SYSTEM, dept: "Engineering", to: "Raj P.", target: 45, took: null, over: 2505 },
   { day: 2, time: "12:10", room: "1103", by: SYSTEM, dept: "Housekeeping", to: "Sarah A.", target: 30, took: null, over: 2750 },
   { day: 3, time: "19:40", room: "2104", by: SYSTEM, dept: "Room Service", to: "Anna P.", target: 30, took: 52 },
@@ -47,7 +49,7 @@ export function slaBreachReportData(today = new Date()): { rows: string[][]; dat
   return {
     rows: sorted.map((s) => [
       nice(at(s.day)), s.time, s.room, s.by, s.dept, s.to, fmt(s.target),
-      s.took === null ? "Still open" : fmt(s.took),
+      s.took === null ? NONE : fmt(s.took),
       fmt(s.took === null ? s.over ?? 0 : s.took - s.target),
     ]),
     dates: sorted.map((s) => iso(at(s.day))),

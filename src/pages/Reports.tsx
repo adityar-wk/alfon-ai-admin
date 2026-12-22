@@ -115,7 +115,7 @@ const REPORTS: Report[] = [
   },
   {
     key: "breach", title: "SLA Breach Report", icon: ShieldAlert, action: "generate",
-    desc: "Guest tasks that went past their SLA time, with the target, completion time and how late they were.",
+    desc: "Guest tasks that went past their SLA time, with when they were created, the target, completion time and how late they were.",
     cols: SLA_BREACH_COLS, widths: SLA_BREACH_WIDTHS, preview: PREVIEW_ROWS,
     rows: [], // built when the report opens
   },
