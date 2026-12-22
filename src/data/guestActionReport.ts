@@ -4,7 +4,7 @@
  *
  * Generated At                   the date and time ALFON generated the need (hotel local time, 24-hour)
  * Guest Name                     the guest the need belongs to
- * Room                           the room number, "-" until it is known
+ * Room                           the room number, left blank until it is known
  * Flagged From                   where ALFON picked up the fact: Guest Chat, Past Stay or Reservation
  * Action Suggested by ALFON AI   the one-sentence tip, starting with the reason
  * Department                     the department the system assigned to the need when it generated it
@@ -20,6 +20,8 @@ export const GUEST_ACTION_COLS = [
 export const GUEST_ACTION_WIDTHS = [1.8, 1.5, 0.6, 1.2, 3.0, 1.4, 1.1, 1.2, 1.8];
 
 const NONE = "-";
+/** a room that is not known yet is left empty */
+const BLANK = "";
 
 // gen = [days before today, time]; done = [days before today, time] it was marked Done
 type Seed = {
@@ -27,11 +29,11 @@ type Seed = {
   status: "Pending" | "Done" | "Not needed"; by: string; done?: [number, string];
 };
 const SEED: Seed[] = [
-  { gen: [0, "10:12"], guest: "Isabella Rossi", room: "2104", from: "Guest Chat", tip: "Newborn: a baby blanket and bath set could be a welcome touch.", dept: "Housekeeping", status: "Pending", by: NONE },
+  { gen: [0, "10:12"], guest: "Isabella Rossi", room: BLANK, from: "Guest Chat", tip: "Newborn: a baby blanket and bath set could be a welcome touch.", dept: "Housekeeping", status: "Pending", by: NONE },
   { gen: [0, "09:40"], guest: "Khalid Al-Mansouri", room: "1710", from: "Guest Chat", tip: "Speaks Arabic: an Arabic-speaking colleague could assist at check-in.", dept: "Guest Services", status: "Done", by: "Sarah Khan", done: [0, "10:55"] },
   { gen: [0, "08:30"], guest: "Priya Nair", room: "902", from: "Past Stay", tip: "Returning guest: a welcome-back note could be a nice touch.", dept: "Front Desk", status: "Done", by: "Maria Lopez", done: [0, "11:20"] },
   { gen: [1, "18:05"], guest: "James Whitfield", room: "615", from: "Reservation", tip: "Business trip: a quiet room could help him work.", dept: "Front Desk", status: "Not needed", by: "Sarah Khan" },
-  { gen: [1, "15:22"], guest: "Layla Haddad", room: NONE, from: "Guest Chat", tip: "Vegetarian: a vegetarian welcome amenity.", dept: "Food & Beverage", status: "Pending", by: NONE },
+  { gen: [1, "15:22"], guest: "Layla Haddad", room: BLANK, from: "Guest Chat", tip: "Vegetarian: a vegetarian welcome amenity.", dept: "Food & Beverage", status: "Pending", by: NONE },
   { gen: [2, "11:47"], guest: "Emma Davis", room: "1608", from: "Guest Chat", tip: "Celebrating an anniversary: an anniversary gesture in the room could be a nice touch.", dept: "Concierge", status: "Done", by: "Lisa Morgan", done: [2, "15:30"] },
   { gen: [2, "09:15"], guest: "Noah Martinez", room: "1802", from: "Past Stay", tip: "Early breakfast on earlier stays: breakfast in the room could be offered again.", dept: "Room Service", status: "Done", by: "Ali Hassan", done: [2, "13:00"] },
   { gen: [3, "16:40"], guest: "Rohan Sharma", room: "1205", from: "Guest Chat", tip: "Gluten-free: a gluten-free welcome amenity.", dept: "Food & Beverage", status: "Pending", by: NONE },
