@@ -23,6 +23,10 @@ type Seed = [day: number, time: string, room: string, task: string, dept: string
 
 const SEED: Seed[] = [
   [0, "08:40", "1802", "Late Check-out Beyond 2 PM", "Front Desk", "Noah Martinez", SYSTEM, "Sarah K.", "In Progress", "Within SLA", NONE],
+  [0, "08:20", "1209", "Extra Pillows Request", "Housekeeping", "Grace Kim", SYSTEM, UNASSIGNED, "Open", "SLA Breached", NONE],
+  [0, "08:05", "908", "In-Room Breakfast Order", "Room Service", "Ananya Kapoor", SYSTEM, "Anna P.", "Completed", "SLA Breached", "44 min"],
+  [3, "19:40", "2104", "Tray Collection After Dinner", "Room Service", "Isabella Rossi", SYSTEM, "Anna P.", "Completed", "SLA Breached", "52 min"],
+  [5, "08:05", "1608", "Luggage Help at Check-in", "Front Desk", "Emma Davis", SYSTEM, "Maria S.", "Completed", "SLA Breached", "38 min"],
   [0, "10:20", "2104", "Extra Towels Request", "Housekeeping", "Isabella Rossi", SYSTEM, UNASSIGNED, "Open", "Within SLA", NONE],
   [0, "10:05", "1608", "Airport Pickup at 6 PM", "Concierge", "Emma Davis", SYSTEM, "John S.", "In Progress", "SLA At Risk", NONE],
   [0, "09:42", "2205", "AC Not Cooling", "Engineering", "James Wilson", SYSTEM, "Mike R.", "In Progress", "SLA Breached", NONE],

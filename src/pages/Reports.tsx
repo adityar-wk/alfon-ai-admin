@@ -26,6 +26,7 @@ import { AUDIT, TASKS } from "../data/tasks";
 import { usePersona } from "../persona";
 import { ScopePicker } from "../components/ScopePicker";
 import { TEAM_PERF_COLS, TEAM_PERF_WIDTHS, teamPerfRows, teamPerfTotal } from "../data/teamPerformance";
+import { SLA_BREACH_COLS, SLA_BREACH_WIDTHS, slaBreachReportData } from "../data/slaBreachReport";
 import { GUEST_SATISFACTION_COLS, GUEST_SATISFACTION_WIDTHS, guestSatisfactionData } from "../data/guestSatisfaction";
 import { useCompensationSettings } from "../data/compensation";
 import { COMPENSATION_REPORT_WIDTHS, compensationReportCols, compensationReportData } from "../data/compensationReport";
@@ -114,9 +115,9 @@ const REPORTS: Report[] = [
   },
   {
     key: "breach", title: "SLA Breach Report", icon: ShieldAlert, action: "generate",
-    desc: "Tasks that missed their SLA escalation window, by department.",
-    cols: ["Department", "Breaches", "Worst delay", "Top cause"],
-    rows: [["Housekeeping", "52", "48 min", "Staffing"], ["Engineering", "24", "1h 05m", "Parts"], ["Room Service", "31", "35 min", "Peak hours"], ["Front Desk", "20", "22 min", "Queue"]],
+    desc: "Guest tasks that went past their SLA time, with the target, completion time and how late they were.",
+    cols: SLA_BREACH_COLS, widths: SLA_BREACH_WIDTHS, preview: PREVIEW_ROWS,
+    rows: [], // built when the report opens
   },
   {
     key: "response", title: "Response Time Report", icon: Timer, action: "generate",
@@ -200,6 +201,7 @@ export default function Reports() {
       };
     }
     if (r.key === "task") r = { ...r, ...taskReportData() };
+    if (r.key === "breach") r = { ...r, ...slaBreachReportData() };
     if (r.key === "complaint") r = { ...r, ...complaintReportData() };
     if (r.key === "satisfaction") r = { ...r, ...guestSatisfactionData() };
     if (r.key === "compensation") {
