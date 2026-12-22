@@ -26,7 +26,7 @@ import { AUDIT, TASKS } from "../data/tasks";
 import { usePersona } from "../persona";
 import { ScopePicker } from "../components/ScopePicker";
 import { TEAM_PERF_COLS, TEAM_PERF_WIDTHS, teamPerfRows, teamPerfTotal } from "../data/teamPerformance";
-import { SAT_COLS, SAT_NOTES, satisfactionRows, satisfactionTotal } from "../data/guestSatisfaction";
+import { GUEST_SATISFACTION_COLS, GUEST_SATISFACTION_WIDTHS, guestSatisfactionData } from "../data/guestSatisfaction";
 import { useCompensationSettings } from "../data/compensation";
 import { COMPENSATION_REPORT_WIDTHS, compensationReportCols, compensationReportData } from "../data/compensationReport";
 import { TASK_REPORT_COLS, TASK_REPORT_WIDTHS, taskReportData } from "../data/taskReport";
@@ -59,6 +59,8 @@ type Report = {
   preview?: number;
   /** relative column widths for the PDF */
   widths?: number[];
+  /** the report has no department column, so the department filter is hidden (a manager still only gets their own departments' rows) */
+  noDeptFilter?: boolean;
   /** ISO date of each row, so the date filter can narrow the rows */
   dates?: string[];
   /** department of each row, for reports that do not show a Department column but still follow the department filter */
@@ -104,10 +106,9 @@ const REPORTS: Report[] = [
   },
   {
     key: "satisfaction", title: "Guest Satisfaction Report", icon: Star, action: "generate",
-    desc: "Complaints against total tasks by department, with a satisfaction level.",
-    cols: SAT_COLS,
-    notes: SAT_NOTES,
-    rows: satisfactionRows(ALL_DEPTS),
+    desc: "Sentiment signals picked up from guest chats, with the task type, guest and room.",
+    cols: GUEST_SATISFACTION_COLS, widths: GUEST_SATISFACTION_WIDTHS, noDeptFilter: true, preview: PREVIEW_ROWS,
+    rows: [], // one row per sentiment signal, built when the report opens
   },
   {
     key: "breach", title: "SLA Breach Report", icon: ShieldAlert, action: "generate",
@@ -198,6 +199,7 @@ export default function Reports() {
     }
     if (r.key === "task") r = { ...r, ...taskReportData() };
     if (r.key === "complaint") r = { ...r, ...complaintReportData() };
+    if (r.key === "satisfaction") r = { ...r, ...guestSatisfactionData() };
     if (r.key === "compensation") {
       const logged = TASKS.flatMap((t) =>
         (t.compensation ?? []).map((c) => ({ guest: t.guest, room: t.room, complaint: t.title, type: c.type, amount: c.amount, currency: c.currency, approvedBy: c.approvedBy })),
@@ -212,16 +214,17 @@ export default function Reports() {
   };
 
   const reportRows = active ? filterRows(active, applied) : [];
-  // Team Performance and Guest Satisfaction add a combined row when more than one department is shown
+  // Team Performance adds a combined row when more than one department is shown
   const totalLabel = manager ? "Your departments" : appliedLabel === "All departments" ? "All departments" : "Selected departments";
-  const totalOf = active?.key === "team" ? teamPerfTotal : active?.key === "satisfaction" ? satisfactionTotal : null;
+  const totalOf = active?.key === "team" ? teamPerfTotal : null;
   const exportRows =
     totalOf && reportRows.length > 1 ? [...reportRows, totalOf(totalLabel, reportRows.map((r) => r[0]))] : reportRows;
   // a report with a preview limit shows only its first rows on screen; the downloads hold all of them
   const limited = !!active?.preview && reportRows.length > active.preview;
   const shownRows = limited ? reportRows.slice(0, active!.preview) : exportRows;
-  const meta = [`Period: ${niceDate(applied.from)} - ${niceDate(applied.to)}`, `Department: ${appliedLabel}`, `Generated for: ${scopeLabel}`];
-  const rangeOk = !!filters.from && !!filters.to && filters.from <= filters.to && filters.depts.length > 0;
+  const noDept = !!active?.noDeptFilter;
+  const meta = [`Period: ${niceDate(applied.from)} - ${niceDate(applied.to)}`, ...(noDept ? [] : [`Department: ${appliedLabel}`]), `Generated for: ${scopeLabel}`];
+  const rangeOk = !!filters.from && !!filters.to && filters.from <= filters.to && (noDept || filters.depts.length > 0);
 
   return (
     <>
@@ -264,9 +267,10 @@ export default function Reports() {
                 ))}
               </div>
             </div>
-            <div className="grid grid-cols-2 items-end gap-3 md:grid-cols-[1fr_1fr_1.3fr_auto]">
+            <div className={`grid grid-cols-2 items-end gap-3 ${noDept ? "md:grid-cols-[1fr_1fr_auto]" : "md:grid-cols-[1fr_1fr_1.3fr_auto]"}`}>
               <Field label="From"><Input type="date" value={filters.from} max={filters.to || undefined} onChange={(e) => setFilters((f) => ({ ...f, from: e.target.value }))} /></Field>
               <Field label="To"><Input type="date" value={filters.to} min={filters.from || undefined} onChange={(e) => setFilters((f) => ({ ...f, to: e.target.value }))} /></Field>
+              {!noDept && (
               <div className="relative col-span-2 md:col-span-1">
                 <div className="mb-1.5 text-[13px] font-medium text-ink">Departments</div>
                 <button
@@ -294,14 +298,15 @@ export default function Reports() {
                   </div>
                 )}
               </div>
-              <Button onClick={() => { setApplied(filters); setDeptOpen(false); }} disabled={!rangeOk} className="col-span-2 disabled:opacity-40 md:col-span-1">Apply filter</Button>
+              )}
+              <Button onClick={() => { setApplied(filters); setDeptOpen(false); }} disabled={!rangeOk} className={`disabled:opacity-40 md:col-span-1 ${noDept ? "" : "col-span-2"}`}>Apply filter</Button>
             </div>
           </div>
 
           <div className="p-6">
             <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-secondary">
               <span><span className="text-ink-tertiary">Period</span> {niceDate(applied.from)} – {niceDate(applied.to)}</span>
-              <span><span className="text-ink-tertiary">{applied.depts.length === 1 ? "Department" : "Departments"}</span> {appliedLabel}</span>
+              {!noDept && <span><span className="text-ink-tertiary">{applied.depts.length === 1 ? "Department" : "Departments"}</span> {appliedLabel}</span>}
               <span className="text-ink-tertiary">{reportRows.length} {reportRows.length === 1 ? "row" : "rows"}</span>
             </div>
             <div className="overflow-x-auto">
@@ -340,6 +345,11 @@ const STATUS_PILL: Record<string, string> = {
   "in progress": "bg-blue-50 text-blue-700",
   void: "bg-gray-100 text-gray-500",
 };
+const SENTIMENT_PILL: Record<string, string> = {
+  Positive: "bg-green-50 text-green-700",
+  Neutral: "bg-gray-100 text-gray-600",
+  Negative: "bg-red-50 text-red-600",
+};
 const SLA_PILL: Record<string, string> = {
   "SLA Met": "bg-green-50 text-green-700",
   "Within SLA": "bg-blue-50 text-blue-700",
@@ -374,8 +384,8 @@ function ReportTable({ r, totalRow }: { r: Report; totalRow?: boolean }) {
                     <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium ${SLA_PILL[c]}`}>{c}</span>
                   ) : r.cols[j] === "Assigned To" && c === "Unassigned" ? (
                     <span className="text-ink-tertiary">{c}</span>
-                  ) : r.cols[j] === "Satisfaction" && c !== "-" ? (
-                    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[12px] font-medium ${c === "High" ? "bg-green-50 text-green-700" : c === "Average" ? "bg-amber-50 text-amber-700" : "bg-red-50 text-red-600"}`}>{c}</span>
+                  ) : r.cols[j] === "Sentiment Signal" && SENTIMENT_PILL[c] ? (
+                    <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium ${SENTIMENT_PILL[c]}`}>{c}</span>
                   ) : c}
                 </td>
               ))}

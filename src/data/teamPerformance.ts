@@ -60,8 +60,6 @@ const toRow = (label: string, r: Raw) => [
   count(r.compensations),
 ];
 
-export const deptRaw = (d: string): Raw | undefined => RAW[d];
-
 /** one row for each of the given departments that has data */
 export const teamPerfRows = (depts: string[]) => depts.filter((d) => RAW[d]).map((d) => toRow(d, RAW[d]));
 

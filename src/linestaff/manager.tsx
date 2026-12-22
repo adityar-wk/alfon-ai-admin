@@ -12,7 +12,7 @@ import { useClock, formatClock, leftFromNow, secsFromMinutes } from "../data/att
 import { DetailRow, ProfileSection, GuestProfileScreen, GuestChatScreen, MessageGuestButton } from "./guestviews";
 import { pastel } from "../data/pastel";
 import { TEAM_PERF_COLS, teamPerfRows } from "../data/teamPerformance";
-import { SAT_COLS, SAT_NOTES, satisfactionRows } from "../data/guestSatisfaction";
+import { GUEST_SATISFACTION_COLS, guestSatisfactionRowsFor } from "../data/guestSatisfaction";
 import { NotificationSettingsScreen, SignedOutScreen } from "./profile";
 import { DEPTS, METRICS, COMPLAINT_DETAIL } from "../pages/Analytics";
 import { Donut } from "../components/Donut";
@@ -175,7 +175,7 @@ const REPORTS: { name: string; desc: string }[] = [
   { name: "Task Report", desc: "Breakdown of all tasks by department, status, and response time." },
   { name: "Complaint Report", desc: "Guest complaints logged, their category, and resolution status." },
   { name: "Team Performance Report", desc: "Task volume, SLA compliance, average resolution time, complaints and compensation by department." },
-  { name: "Guest Satisfaction Report", desc: "Complaints against total tasks by department, with a satisfaction level." },
+  { name: "Guest Satisfaction Report", desc: "Sentiment signals picked up from guest chats, with the task type, guest and room." },
   { name: "SLA Breach Report", desc: "Tasks that missed their SLA escalation window, by department." },
   { name: "Response Time Report", desc: "Average and peak response times across departments and channels." },
   { name: "Audit Trail", desc: "Escalations, overrides, reassignments and other task changes with who did what and when." },
@@ -1185,7 +1185,7 @@ export function ManagerPrototype() {
     const taskRow = (t: MTask) => [t.room, t.title, t.priority, t.status, t.owner ?? "Unassigned", Math.round(secsFromMinutes(t.slaLeft) / 60)];
     const taskHead = ["Room", "Task", "Priority", "Status", "Owner", "SLA left (min)"];
     if (name === "Team Performance Report") return [...meta, TEAM_PERF_COLS, ...(reportDeptOk("Housekeeping") ? teamPerfRows(["Housekeeping"]) : [])];
-    if (name === "Guest Satisfaction Report") return [...meta, SAT_COLS.map((c) => (SAT_NOTES[c] ? `${c} (${SAT_NOTES[c].toLowerCase()})` : c)), ...(reportDeptOk("Housekeeping") ? satisfactionRows(["Housekeeping"]) : [])];
+    if (name === "Guest Satisfaction Report") return [...meta, GUEST_SATISFACTION_COLS, ...(reportDeptOk("Housekeeping") ? guestSatisfactionRowsFor("Housekeeping") : [])];
     if (name === "Pre-Arrival Preference Report") return [...meta, ["Guest", "Room", "Arrival", "Preferences"], ...(reportDeptOk("Housekeeping") ? PRE_ARRIVAL_GUESTS.map((g) => [g.name, g.room, g.eta, g.prefs.map((p) => `${p.label}: ${p.value}`).join("; ")]) : [])];
     if (name === "Complaint Report") return [...meta, taskHead, ...scoped.filter((t) => t.complaint).map(taskRow)];
     if (name === "SLA Breach Report") return [...meta, taskHead, ...scoped.filter(isOverdue).map(taskRow)];
