@@ -34,6 +34,12 @@ import { COMPLAINT_REPORT_COLS, COMPLAINT_REPORT_WIDTHS, complaintReportData } f
 
 type Action = "view" | "generate" | "download";
 
+/** rows shown on screen for the reports that follow the client's column lists; the PDF and CSV hold the complete list */
+const PREVIEW_ROWS = 4;
+
+/** the hotel's 12 departments (Annexure A 9.1), named the way tasks and the persona scopes name them */
+const ALL_DEPTS = ["Housekeeping", "Front Desk", "Room Service", "Engineering", "Concierge", "Guest Services", "Food & Beverage", "Laundry", "Security", "IT", "Operator", "Reservations"];
+
 type Report = {
   key: string;
   title: string;
@@ -75,33 +81,33 @@ const REPORTS: Report[] = [
   {
     key: "task", title: "Task Report", icon: ListChecks, action: "generate",
     desc: "Every task with its room, guest, department, who logged and owns it, status, SLA status and completion time.",
-    cols: TASK_REPORT_COLS, widths: TASK_REPORT_WIDTHS, nowrap: true, preview: 4,
+    cols: TASK_REPORT_COLS, widths: TASK_REPORT_WIDTHS, nowrap: true, preview: PREVIEW_ROWS,
     rows: [], // one row per task, built when the report opens
   },
   {
     key: "complaint", title: "Complaint Report", icon: AlertTriangle, action: "generate",
     desc: "Every guest complaint with who logged and completed it, when it was completed, and any compensation given.",
-    cols: COMPLAINT_REPORT_COLS, widths: COMPLAINT_REPORT_WIDTHS, nowrap: true,
+    cols: COMPLAINT_REPORT_COLS, widths: COMPLAINT_REPORT_WIDTHS, nowrap: true, preview: PREVIEW_ROWS,
     rows: [], // one row per complaint, built when the report opens
   },
   {
     key: "compensation", title: "Compensation Report", icon: DollarSign, action: "generate",
     desc: "Compensation given to guests on complaints, with the complaint, type, amount and who approved it.",
-    cols: compensationReportCols("USD"), widths: COMPENSATION_REPORT_WIDTHS, nowrap: true,
+    cols: compensationReportCols("USD"), widths: COMPENSATION_REPORT_WIDTHS, nowrap: true, preview: PREVIEW_ROWS,
     rows: [], // built when the report opens: compensation logged on tasks, then earlier entries
   },
   {
     key: "team", title: "Team Performance Report", icon: Users, action: "generate",
     desc: "Task volume, SLA compliance, average resolution time, complaints and compensation by department.",
-    cols: TEAM_PERF_COLS, widths: TEAM_PERF_WIDTHS,
-    rows: teamPerfRows(["Housekeeping", "Front Desk", "Room Service", "Engineering", "Concierge", "Guest Services", "Food & Beverage"]),
+    cols: TEAM_PERF_COLS, widths: TEAM_PERF_WIDTHS, preview: PREVIEW_ROWS,
+    rows: teamPerfRows(ALL_DEPTS),
   },
   {
     key: "satisfaction", title: "Guest Satisfaction Report", icon: Star, action: "generate",
     desc: "Complaints against total tasks by department, with a satisfaction level.",
     cols: SAT_COLS,
     notes: SAT_NOTES,
-    rows: satisfactionRows(["Housekeeping", "Front Desk", "Room Service", "Engineering", "Concierge", "Guest Services", "Food & Beverage"]),
+    rows: satisfactionRows(ALL_DEPTS),
   },
   {
     key: "breach", title: "SLA Breach Report", icon: ShieldAlert, action: "generate",
@@ -165,7 +171,7 @@ export default function Reports() {
   const list = manager ? [...REPORTS.filter((r) => r.key !== "language" && r.key !== "compensation"), AUDIT_REPORT] : REPORTS;
   const scopeLabel = manager ? scopeDepts.join(", ") : "All departments";
   const [active, setActive] = useState<Report | null>(null);
-  const deptOptions = manager ? scopeDepts : ["Housekeeping", "Front Desk", "Room Service", "Engineering", "Concierge", "Guest Services", "Food & Beverage", "Security"];
+  const deptOptions = manager ? scopeDepts : ALL_DEPTS;
   const [filters, setFilters] = useState<Filters>({ from: daysAgo(6), to: daysAgo(0), depts: deptOptions });
   const [applied, setApplied] = useState<Filters>({ from: daysAgo(6), to: daysAgo(0), depts: deptOptions });
   const [toast, setToast] = useState<string | null>(null);
@@ -211,8 +217,9 @@ export default function Reports() {
   const totalOf = active?.key === "team" ? teamPerfTotal : active?.key === "satisfaction" ? satisfactionTotal : null;
   const exportRows =
     totalOf && reportRows.length > 1 ? [...reportRows, totalOf(totalLabel, reportRows.map((r) => r[0]))] : reportRows;
-  // a report with a preview limit shows only its newest rows on screen; the downloads hold all of them
-  const shownRows = active?.preview ? exportRows.slice(0, active.preview) : exportRows;
+  // a report with a preview limit shows only its first rows on screen; the downloads hold all of them
+  const limited = !!active?.preview && reportRows.length > active.preview;
+  const shownRows = limited ? reportRows.slice(0, active!.preview) : exportRows;
   const meta = [`Period: ${niceDate(applied.from)} - ${niceDate(applied.to)}`, `Department: ${appliedLabel}`, `Generated for: ${scopeLabel}`];
   const rangeOk = !!filters.from && !!filters.to && filters.from <= filters.to && filters.depts.length > 0;
 
@@ -298,11 +305,11 @@ export default function Reports() {
               <span className="text-ink-tertiary">{reportRows.length} {reportRows.length === 1 ? "row" : "rows"}</span>
             </div>
             <div className="overflow-x-auto">
-              <ReportTable r={{ ...active, rows: shownRows }} totalRow={exportRows.length > reportRows.length && shownRows.length === exportRows.length} />
+              <ReportTable r={{ ...active, rows: shownRows }} totalRow={!limited && exportRows.length > reportRows.length} />
             </div>
-            {shownRows.length < exportRows.length && (
+            {limited && (
               <p className="pt-4 text-center text-[13px] text-ink-secondary">
-                Showing the latest {shownRows.length} of {exportRows.length} rows. Download the PDF or CSV to see the complete list.
+                Showing {shownRows.length} of {reportRows.length} rows. Download the PDF or CSV to see the complete list.
               </p>
             )}
             {!reportRows.length && <p className="pt-4 text-center text-[13px] text-ink-tertiary">Nothing to report for this filter.</p>}

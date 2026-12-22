@@ -28,7 +28,7 @@ type Raw = {
   compensations: number;
 };
 
-// sample data, task counts match the Task Report
+// sample data for the hotel's 12 departments
 const RAW: Record<string, Raw> = {
   Housekeeping: { tasks: 1281, completed: 1204, late: 52, overdueOpen: 6, completionMin: 27, complaints: 24, compensations: 11 },
   "Front Desk": { tasks: 691, completed: 655, late: 20, overdueOpen: 3, completionMin: 11, complaints: 14, compensations: 3 },
@@ -37,6 +37,11 @@ const RAW: Record<string, Raw> = {
   Concierge: { tasks: 477, completed: 458, late: 12, overdueOpen: 1, completionMin: 21, complaints: 5, compensations: 2 },
   "Guest Services": { tasks: 590, completed: 549, late: 24, overdueOpen: 3, completionMin: 24, complaints: 27, compensations: 8 },
   "Food & Beverage": { tasks: 686, completed: 631, late: 31, overdueOpen: 4, completionMin: 36, complaints: 16, compensations: 5 },
+  Laundry: { tasks: 312, completed: 298, late: 9, overdueOpen: 1, completionMin: 58, complaints: 6, compensations: 2 },
+  Security: { tasks: 148, completed: 145, late: 3, overdueOpen: 0, completionMin: 9, complaints: 4, compensations: 1 },
+  IT: { tasks: 205, completed: 194, late: 7, overdueOpen: 2, completionMin: 34, complaints: 3, compensations: 0 },
+  Operator: { tasks: 264, completed: 262, late: 4, overdueOpen: 0, completionMin: 3, complaints: 2, compensations: 0 },
+  Reservations: { tasks: 233, completed: 221, late: 6, overdueOpen: 1, completionMin: 15, complaints: 4, compensations: 1 },
 };
 
 const pct = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : "-");
