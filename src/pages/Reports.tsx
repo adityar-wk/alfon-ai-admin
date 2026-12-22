@@ -26,6 +26,7 @@ import { AUDIT, TASKS } from "../data/tasks";
 import { usePersona } from "../persona";
 import { ScopePicker } from "../components/ScopePicker";
 import { TEAM_PERF_COLS, TEAM_PERF_WIDTHS, teamPerfRows, teamPerfTotal } from "../data/teamPerformance";
+import { PRE_ARRIVAL_COLS, PRE_ARRIVAL_WIDTHS, preArrivalReportData } from "../data/preArrivalReport";
 import { LANGUAGE_COLS, LANGUAGE_WIDTHS, NATIONALITY_COLS, NATIONALITY_WIDTHS, languageRows, nationalityRows } from "../data/languageOrigin";
 import { RESPONSE_DEPT_COLS, RESPONSE_DEPT_WIDTHS, RESPONSE_CHANNEL_COLS, RESPONSE_CHANNEL_WIDTHS, responseDeptRows, responseChannelRows } from "../data/responseTime";
 import { SLA_BREACH_COLS, SLA_BREACH_WIDTHS, slaBreachReportData } from "../data/slaBreachReport";
@@ -85,9 +86,9 @@ const REPORTS: Report[] = [
   },
   {
     key: "prearrival", title: "Pre-Arrival Preference Report", icon: ClipboardCheck, action: "download",
-    desc: "Amenity preparation guide per arriving guest — dietary, minibar, room setup, and special requests.",
-    cols: ["Guest", "Room", "Dietary", "Minibar", "Room setup", "Special requests"],
-    rows: [["Emma Davis", "1608", "Vegetarian", "Sparkling water", "High floor, firm pillow", "Airport pickup"], ["Liam Anderson", "1102", "None", "No alcohol", "Quiet room", "Early check-in"], ["Rohan Sharma", "1205", "No shellfish", "Standard", "Extra blanket", "Late turndown"]],
+    desc: "Arriving guests with their origin, language, dietary needs, minibar, room set-up and special requests.",
+    cols: PRE_ARRIVAL_COLS, widths: PRE_ARRIVAL_WIDTHS, wrap: true, noDeptFilter: true, preview: PREVIEW_ROWS,
+    rows: [], // one row per arriving guest, built when the report opens
   },
   {
     key: "task", title: "Task Report", icon: ListChecks, action: "generate",
@@ -217,6 +218,7 @@ export default function Reports() {
     }
     if (r.key === "task") r = { ...r, ...taskReportData() };
     if (r.key === "breach") r = { ...r, ...slaBreachReportData() };
+    if (r.key === "prearrival") r = { ...r, ...preArrivalReportData() };
     if (r.key === "language") r = { ...r, rows: languageRows() };
     if (r.key === "response") r = { ...r, rows: responseDeptRows(ALL_DEPTS) };
     if (r.key === "complaint") r = { ...r, ...complaintReportData() };
@@ -435,7 +437,7 @@ function ReportTable({ r, totalRow }: { r: Report; totalRow?: boolean }) {
           {r.rows.map((row, i) => (
             <tr key={i} className={`border-b border-line/50 last:border-0 ${totalRow && i === r.rows.length - 1 ? "bg-subtle/60 font-semibold" : ""}`}>
               {row.map((c, j) => (
-                <td key={j} className={`${dense ? "py-3 pl-4 pr-2" : "py-3.5 pl-6 pr-3"} ${r.nowrap || r.cols[j] === "Department" || r.cols[j] === "Reservation" || (r.cols.length >= 7 && !r.wrap) ? "whitespace-nowrap" : r.wrap && ["Amount", "Status", "Date", "Time", "Room No", "SLA Status", "Completion Time"].includes(r.cols[j]) ? "whitespace-nowrap" : ""}`}>
+                <td key={j} className={`${dense ? "py-3 pl-4 pr-2" : "py-3.5 pl-6 pr-3"} ${r.nowrap || r.cols[j] === "Department" || r.cols[j] === "Reservation" || (r.cols.length >= 7 && !r.wrap) ? "whitespace-nowrap" : r.wrap && ["Amount", "Status", "Date", "Time", "Room No", "SLA Status", "Completion Time", "Arrival", "Room", "Nights"].includes(r.cols[j]) ? "whitespace-nowrap" : ""}`}>
                   {r.cols[j] === "Status" ? (
                     <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium ${STATUS_PILL[c.toLowerCase()] ?? "bg-amber-50 text-amber-700"}`}>{c}</span>
                   ) : r.cols[j] === "SLA Status" && SLA_PILL[c] ? (
