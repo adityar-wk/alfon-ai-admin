@@ -325,8 +325,6 @@ export default function Reports() {
 const STATUS_PILL: Record<string, string> = {
   completed: "bg-green-50 text-green-700",
   "in progress": "bg-blue-50 text-blue-700",
-  "on hold": "bg-slate-100 text-slate-700",
-  deferred: "bg-violet-50 text-violet-700",
   void: "bg-gray-100 text-gray-500",
 };
 const SLA_PILL: Record<string, string> = {

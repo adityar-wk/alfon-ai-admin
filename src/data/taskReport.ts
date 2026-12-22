@@ -16,7 +16,7 @@ const UNASSIGNED = "Unassigned";
 // Task = the title the AI wrote for the request (or staff typed for a task made by hand).
 // Logged By: "System" for tasks created from a guest chat, the staff member's name for tasks made by hand.
 // SLA Status is one of four: Within SLA, SLA At Risk, SLA Breached, SLA Met.
-// Tasks with no running SLA (internal, On Hold, Deferred, Void, emergency) show "-" until the client says otherwise.
+// Tasks with no running SLA (internal, Void, emergency) show "-" until the client says otherwise.
 // Assigned To shows "Unassigned" while nobody has accepted the task.
 // Times are chosen so the newest four rows show a mix of statuses on screen.
 type Seed = [day: number, time: string, room: string, task: string, dept: string, guest: string, by: string, to: string, status: string, sla: string, took: string];
@@ -26,7 +26,6 @@ const SEED: Seed[] = [
   [0, "10:20", "2104", "Extra Towels Request", "Housekeeping", "Isabella Rossi", SYSTEM, UNASSIGNED, "Open", "Within SLA", NONE],
   [0, "10:05", "1608", "Airport Pickup at 6 PM", "Concierge", "Emma Davis", SYSTEM, "John S.", "In Progress", "SLA At Risk", NONE],
   [0, "09:42", "2205", "AC Not Cooling", "Engineering", "James Wilson", SYSTEM, "Mike R.", "In Progress", "SLA Breached", NONE],
-  [0, "08:50", "1608", "Room Cleaning at 4 PM", "Housekeeping", "Emma Davis", SYSTEM, UNASSIGNED, "Deferred", NONE, NONE],
   [0, "09:10", "1904", "Broken Glass in Bathroom", "Housekeeping", "Sophia Lee", SYSTEM, "Lisa M.", "Completed", "SLA Met", "14 min"],
   [0, "08:15", "1502", "Fresh Linen Change", "Housekeeping", "Mia Chen", SYSTEM, "Lisa M.", "Completed", "SLA Met", "18 min"],
   [0, "07:50", "1410", "Minibar Check in Vacant Room", "Housekeeping", NONE, "Lisa M.", "Lisa M.", "Completed", NONE, "25 min"],
@@ -37,7 +36,7 @@ const SEED: Seed[] = [
   [1, "12:40", "1203", "Late Check-out Request", "Front Desk", "Olivia Brown", SYSTEM, "Sarah K.", "Completed", "SLA Met", "9 min"],
   [2, "21:15", "1103", "Wake-up Call at 6:30 AM", "Front Desk", "Michael Johnson", SYSTEM, "Maria S.", "Completed", "SLA Met", "4 min"],
   [2, "12:10", "1103", "Stained Bedding Complaint", "Housekeeping", "Michael Johnson", SYSTEM, "Sarah A.", "In Progress", "SLA Breached", NONE],
-  [2, "16:00", "602", "Heater Not Working", "Engineering", "Pooja Patel", SYSTEM, "Raj P.", "On Hold", "SLA Breached", NONE],
+  [2, "16:00", "602", "Heater Not Working", "Engineering", "Pooja Patel", SYSTEM, "Raj P.", "In Progress", "SLA Breached", NONE],
   [2, "10:30", "2104", "Guest Asks for Privacy on Calls", "Front Desk", "Isabella Rossi", SYSTEM, "Sarah K.", "Completed", "SLA Met", "20 min"],
   [3, "08:30", NONE, "Check Corridor Lights, Floor 12", "Engineering", NONE, "Raj P.", "Raj P.", "Completed", NONE, "45 min"],
   [3, "18:00", "1710", "Arabic-Speaking Meet & Greet", "Guest Services", "Khalid Al-Mansouri", "Priya N.", "Priya N.", "Completed", "SLA Met", "40 min"],
