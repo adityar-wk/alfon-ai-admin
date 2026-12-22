@@ -28,6 +28,7 @@ import { ScopePicker } from "../components/ScopePicker";
 import { TEAM_PERF_COLS, teamPerfRows, teamPerfTotal } from "../data/teamPerformance";
 import { SAT_COLS, SAT_NOTES, satisfactionRows, satisfactionTotal } from "../data/guestSatisfaction";
 import { money } from "../data/compensation";
+import { TASK_REPORT_COLS, TASK_REPORT_WIDTHS, taskReportData } from "../data/taskReport";
 
 type Action = "view" | "generate" | "download";
 
@@ -44,6 +45,10 @@ type Report = {
   notes?: Record<string, string>;
   /** long text columns: let cells wrap instead of running past the edge */
   wrap?: boolean;
+  /** relative column widths for the PDF */
+  widths?: number[];
+  /** ISO date of each row, so the date filter can narrow the rows */
+  dates?: string[];
 };
 
 const REPORTS: Report[] = [
@@ -61,9 +66,9 @@ const REPORTS: Report[] = [
   },
   {
     key: "task", title: "Task Report", icon: ListChecks, action: "generate",
-    desc: "Breakdown of all tasks by department, status, and response time.",
-    cols: ["Department", "Total", "Completed", "Overdue", "Avg response"],
-    rows: [["Housekeeping", "1281", "1204", "52", "3m 10s"], ["Room Service", "802", "760", "31", "2m 40s"], ["Front Desk", "691", "655", "20", "2m 05s"], ["Engineering", "426", "390", "24", "4m 30s"]],
+    desc: "Every task with its room, guest, department, who logged and owns it, status, SLA status and completion time.",
+    cols: TASK_REPORT_COLS, widths: TASK_REPORT_WIDTHS, wrap: true,
+    rows: [], // one row per task, built when the report opens
   },
   {
     key: "complaint", title: "Complaint Report", icon: AlertTriangle, action: "generate",
@@ -131,11 +136,12 @@ const niceDate = (v: string) => new Date(v + "T00:00:00").toLocaleDateString("en
 
 type Filters = { from: string; to: string; depts: string[] };
 
-/** rows narrowed to the chosen department (only reports that have a department column can be narrowed) */
+/** rows narrowed to the chosen department (only reports that have a department column can be narrowed) and, where rows carry a date, to the chosen period */
 function filterRows(r: Report, f: Filters): string[][] {
   const di = r.cols.findIndex((c) => /^(department|dept)$/i.test(c));
-  if (di < 0) return r.rows;
-  return r.rows.filter((row) => f.depts.includes(row[di]));
+  const inRange = (i: number) => !r.dates || (r.dates[i] >= f.from && r.dates[i] <= f.to);
+  if (di < 0 && !r.dates) return r.rows;
+  return r.rows.filter((row, i) => (di < 0 || f.depts.includes(row[di])) && inRange(i));
 }
 
 function downloadCsv(r: Report, rows: string[][], meta: string[]) {
@@ -175,6 +181,7 @@ export default function Reports() {
         }).map((a) => [a.time, a.who, a.action, a.task, a.detail]),
       };
     }
+    if (r.key === "task") r = { ...r, ...taskReportData() };
     if (r.key === "compensation") {
       const logged = TASKS.flatMap((t) =>
         (t.compensation ?? []).map((c) => [t.guest, t.room, c.type, c.reason, money(c.amount, c.currency), c.approvedBy, "Completed"]),
@@ -228,7 +235,7 @@ export default function Reports() {
       </main>
 
       {active && (
-        <Overlay onClose={() => setActive(null)} title={active.title} wide extraWide={active.cols.length >= 7}>
+        <Overlay onClose={() => setActive(null)} title={active.title} wide extraWide={active.cols.length >= 7} huge={active.cols.length >= 10}>
           <div className="border-b border-line bg-subtle/40 px-6 py-4">
             <div className="mb-2.5 flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-tertiary">Filters</span>
@@ -303,6 +310,21 @@ export default function Reports() {
   );
 }
 
+// pill colours for the Status column; anything not listed (Open, Pending, Not completed) stays amber
+const STATUS_PILL: Record<string, string> = {
+  completed: "bg-green-50 text-green-700",
+  "in progress": "bg-blue-50 text-blue-700",
+  "on hold": "bg-slate-100 text-slate-700",
+  deferred: "bg-violet-50 text-violet-700",
+  void: "bg-gray-100 text-gray-500",
+};
+const SLA_PILL: Record<string, string> = {
+  Met: "bg-green-50 text-green-700",
+  "Within SLA": "bg-blue-50 text-blue-700",
+  Breached: "bg-red-50 text-red-600",
+  "No SLA": "bg-gray-100 text-gray-500",
+};
+
 function ReportTable({ r, totalRow }: { r: Report; totalRow?: boolean }) {
   return (
     <div className="overflow-hidden rounded-[20px] border border-line/40 bg-white shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
@@ -321,9 +343,11 @@ function ReportTable({ r, totalRow }: { r: Report; totalRow?: boolean }) {
           {r.rows.map((row, i) => (
             <tr key={i} className={`border-b border-line/50 last:border-0 ${totalRow && i === r.rows.length - 1 ? "bg-subtle/60 font-semibold" : ""}`}>
               {row.map((c, j) => (
-                <td key={j} className={`py-3.5 pl-6 pr-3 ${r.cols.length >= 7 && !r.wrap ? "whitespace-nowrap" : r.wrap && ["Amount", "Status"].includes(r.cols[j]) ? "whitespace-nowrap" : ""}`}>
+                <td key={j} className={`py-3.5 pr-3 ${r.cols.length >= 10 ? "pl-4" : "pl-6"} ${r.cols.length >= 7 && !r.wrap ? "whitespace-nowrap" : r.wrap && ["Amount", "Status", "Date", "Time", "Room No", "SLA Status", "Completion Time"].includes(r.cols[j]) ? "whitespace-nowrap" : ""}`}>
                   {r.cols[j] === "Status" ? (
-                    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[12px] font-medium ${c === "Completed" ? "bg-green-50 text-green-700" : c === "In progress" ? "bg-blue-50 text-blue-700" : "bg-amber-50 text-amber-700"}`}>{c}</span>
+                    <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium ${STATUS_PILL[c.toLowerCase()] ?? "bg-amber-50 text-amber-700"}`}>{c}</span>
+                  ) : r.cols[j] === "SLA Status" && SLA_PILL[c] ? (
+                    <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium ${SLA_PILL[c]}`}>{c}</span>
                   ) : r.cols[j] === "Satisfaction" && c !== "-" ? (
                     <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[12px] font-medium ${c === "High" ? "bg-green-50 text-green-700" : c === "Average" ? "bg-amber-50 text-amber-700" : "bg-red-50 text-red-600"}`}>{c}</span>
                   ) : c}
@@ -337,7 +361,7 @@ function ReportTable({ r, totalRow }: { r: Report; totalRow?: boolean }) {
   );
 }
 
-function Overlay({ title, onClose, wide, extraWide, children }: { title: string; onClose: () => void; wide?: boolean; extraWide?: boolean; children: React.ReactNode }) {
+function Overlay({ title, onClose, wide, extraWide, huge, children }: { title: string; onClose: () => void; wide?: boolean; extraWide?: boolean; huge?: boolean; children: React.ReactNode }) {
   useEffect(() => {
     const h = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", h);
@@ -345,7 +369,7 @@ function Overlay({ title, onClose, wide, extraWide, children }: { title: string;
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" className={`flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ${extraWide ? "max-w-[1040px]" : wide ? "max-w-[880px]" : "max-w-[600px]"}`}>
+      <div role="dialog" className={`flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ${huge ? "max-w-[1360px]" : extraWide ? "max-w-[1040px]" : wide ? "max-w-[880px]" : "max-w-[600px]"}`}>
         <div className="flex items-center justify-between border-b border-line px-6 py-4">
           <h2 className="text-[16px] font-semibold text-ink">{title}</h2>
           <button onClick={onClose} aria-label="Close" className="rounded-md p-1 text-ink-tertiary hover:bg-subtle hover:text-ink">

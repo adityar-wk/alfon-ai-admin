@@ -21,7 +21,11 @@ export function downloadPdf(r: PdfTable, rows: string[][], meta: string[]) {
   const wide = r.cols.length >= 7 || !!r.notes;
   const W = wide ? 842 : 595;
   const H = wide ? 595 : 842;
-  const M = 40;
+  // tables with many columns get smaller text and margins so cells are not cut short
+  const dense = r.cols.length >= 10;
+  const M = dense ? 24 : 40;
+  const BODY = dense ? 7 : 9;
+  const HEAD = dense ? 7 : 8;
   const weights = r.widths && r.widths.length === r.cols.length ? r.widths : r.cols.map(() => 1);
   const wsum = weights.reduce((n, w) => n + w, 0);
   const colWs = weights.map((w) => ((W - M * 2) * w) / wsum);
@@ -47,7 +51,7 @@ export function downloadPdf(r: PdfTable, rows: string[][], meta: string[]) {
       }
       y -= 6;
     }
-    r.cols.forEach((c, i) => txt("F2", 8, colXs[i], y, fitPdf(c, colWs[i] - 8, 8)));
+    r.cols.forEach((c, i) => txt("F2", HEAD, colXs[i], y, fitPdf(c, colWs[i] - 8, HEAD)));
     if (r.notes) {
       y -= 10;
       r.cols.forEach((c, i) => r.notes?.[c] && txt("F1", 7, colXs[i], y, fitPdf(r.notes[c], colWs[i] - 8, 7), "0.45 0.45 0.45"));
@@ -67,7 +71,7 @@ export function downloadPdf(r: PdfTable, rows: string[][], meta: string[]) {
   if (!rows.length) txt("F1", 10, M, y, "Nothing to report for this filter.", "0.45 0.45 0.45");
   for (const row of rows) {
     if (y < M + 16) nextPage();
-    row.forEach((c, i) => txt("F1", 9, colXs[i], y, fitPdf(String(c), colWs[i] - 8, 9)));
+    row.forEach((c, i) => txt("F1", BODY, colXs[i], y, fitPdf(String(c), colWs[i] - 8, BODY)));
     y -= 16;
   }
   pages.push(cmds);
