@@ -330,10 +330,10 @@ const STATUS_PILL: Record<string, string> = {
   void: "bg-gray-100 text-gray-500",
 };
 const SLA_PILL: Record<string, string> = {
-  Met: "bg-green-50 text-green-700",
+  "SLA Met": "bg-green-50 text-green-700",
   "Within SLA": "bg-blue-50 text-blue-700",
-  Breached: "bg-red-50 text-red-600",
-  "No SLA": "bg-gray-100 text-gray-500",
+  "SLA At Risk": "bg-amber-50 text-amber-700",
+  "SLA Breached": "bg-red-50 text-red-600",
 };
 
 function ReportTable({ r, totalRow }: { r: Report; totalRow?: boolean }) {
@@ -360,6 +360,8 @@ function ReportTable({ r, totalRow }: { r: Report; totalRow?: boolean }) {
                     <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium ${STATUS_PILL[c.toLowerCase()] ?? "bg-amber-50 text-amber-700"}`}>{c}</span>
                   ) : r.cols[j] === "SLA Status" && SLA_PILL[c] ? (
                     <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium ${SLA_PILL[c]}`}>{c}</span>
+                  ) : r.cols[j] === "Assigned To" && c === "Unassigned" ? (
+                    <span className="text-ink-tertiary">{c}</span>
                   ) : r.cols[j] === "Satisfaction" && c !== "-" ? (
                     <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[12px] font-medium ${c === "High" ? "bg-green-50 text-green-700" : c === "Average" ? "bg-amber-50 text-amber-700" : "bg-red-50 text-red-600"}`}>{c}</span>
                   ) : c}

@@ -10,41 +10,42 @@ export const TASK_REPORT_WIDTHS = [1.1, 0.6, 0.7, 2.7, 1.5, 1.7, 1.1, 1.1, 1.1, 
 
 const NONE = "-";
 const SYSTEM = "System";
+const UNASSIGNED = "Unassigned";
 
 // day = how many days before today, time = when the task was created (hotel local time).
 // Task = the title the AI wrote for the request (or staff typed for a task made by hand).
 // Logged By: "System" for tasks created from a guest chat, the staff member's name for tasks made by hand.
-// SLA Status: Met / Breached for finished guest tasks, Within SLA / Breached while open,
-// "No SLA" for internal tasks, and "-" while On Hold or Deferred (no at-risk or breach state).
-// Emergency tasks skip the normal SLA queues, so their SLA Status is "-" until the client says how to show it.
+// SLA Status is one of four: Within SLA, SLA At Risk, SLA Breached, SLA Met.
+// Tasks with no running SLA (internal, On Hold, Deferred, Void, emergency) show "-" until the client says otherwise.
+// Assigned To shows "Unassigned" while nobody has accepted the task.
 // Times are chosen so the newest four rows show a mix of statuses on screen.
 type Seed = [day: number, time: string, room: string, task: string, dept: string, guest: string, by: string, to: string, status: string, sla: string, took: string];
 
 const SEED: Seed[] = [
   [0, "08:40", "1802", "Late Check-out Beyond 2 PM", "Front Desk", "Noah Martinez", SYSTEM, "Sarah K.", "In Progress", "Within SLA", NONE],
-  [0, "10:20", "2104", "Extra Towels Request", "Housekeeping", "Isabella Rossi", SYSTEM, NONE, "Open", "Within SLA", NONE],
-  [0, "10:05", "1608", "Airport Pickup at 6 PM", "Concierge", "Emma Davis", SYSTEM, "John S.", "In Progress", "Within SLA", NONE],
-  [0, "09:42", "2205", "AC Not Cooling", "Engineering", "James Wilson", SYSTEM, "Mike R.", "In Progress", "Breached", NONE],
-  [0, "08:50", "1608", "Room Cleaning at 4 PM", "Housekeeping", "Emma Davis", SYSTEM, NONE, "Deferred", NONE, NONE],
-  [0, "09:10", "1904", "Broken Glass in Bathroom", "Housekeeping", "Sophia Lee", SYSTEM, "Lisa M.", "Completed", "Met", "14 min"],
-  [0, "08:15", "1502", "Fresh Linen Change", "Housekeeping", "Mia Chen", SYSTEM, "Lisa M.", "Completed", "Met", "18 min"],
-  [0, "07:50", "1410", "Minibar Check in Vacant Room", "Housekeeping", NONE, "Lisa M.", "Lisa M.", "Completed", "No SLA", "25 min"],
+  [0, "10:20", "2104", "Extra Towels Request", "Housekeeping", "Isabella Rossi", SYSTEM, UNASSIGNED, "Open", "Within SLA", NONE],
+  [0, "10:05", "1608", "Airport Pickup at 6 PM", "Concierge", "Emma Davis", SYSTEM, "John S.", "In Progress", "SLA At Risk", NONE],
+  [0, "09:42", "2205", "AC Not Cooling", "Engineering", "James Wilson", SYSTEM, "Mike R.", "In Progress", "SLA Breached", NONE],
+  [0, "08:50", "1608", "Room Cleaning at 4 PM", "Housekeeping", "Emma Davis", SYSTEM, UNASSIGNED, "Deferred", NONE, NONE],
+  [0, "09:10", "1904", "Broken Glass in Bathroom", "Housekeeping", "Sophia Lee", SYSTEM, "Lisa M.", "Completed", "SLA Met", "14 min"],
+  [0, "08:15", "1502", "Fresh Linen Change", "Housekeeping", "Mia Chen", SYSTEM, "Lisa M.", "Completed", "SLA Met", "18 min"],
+  [0, "07:50", "1410", "Minibar Check in Vacant Room", "Housekeeping", NONE, "Lisa M.", "Lisa M.", "Completed", NONE, "25 min"],
   [1, "22:40", "1305", "Guest Unwell in Room", "Security", "Daniel Kim", SYSTEM, "Omar K.", "Completed", NONE, "6 min"],
-  [1, "19:30", "2501", "Dinner Table for 4 Guests", "Food & Beverage", "Sarah Mitchell", SYSTEM, "Tom H.", "Completed", "Met", "32 min"],
-  [1, "17:05", "1203", "Guest Wants to Speak to Staff", "Front Desk", "Olivia Brown", SYSTEM, "Maria S.", "Completed", "Met", "5 min"],
-  [1, "14:10", "1802", "Bathroom Tap Leaking", "Engineering", "Liam Anderson", SYSTEM, "Mike R.", "Completed", "Breached", "1h 05m"],
-  [1, "12:40", "1203", "Late Check-out Request", "Front Desk", "Olivia Brown", SYSTEM, "Sarah K.", "Completed", "Met", "9 min"],
-  [2, "21:15", "1103", "Wake-up Call at 6:30 AM", "Front Desk", "Michael Johnson", SYSTEM, "Maria S.", "Completed", "Met", "4 min"],
-  [2, "12:10", "1103", "Stained Bedding Complaint", "Housekeeping", "Michael Johnson", SYSTEM, "Sarah A.", "In Progress", "Breached", NONE],
-  [2, "16:00", "602", "Heater Not Working", "Engineering", "Pooja Patel", SYSTEM, "Raj P.", "On Hold", "Breached", NONE],
-  [2, "10:30", "2104", "Guest Asks for Privacy on Calls", "Front Desk", "Isabella Rossi", SYSTEM, "Sarah K.", "Completed", "Met", "20 min"],
-  [3, "08:30", NONE, "Check Corridor Lights, Floor 12", "Engineering", NONE, "Raj P.", "Raj P.", "Completed", "No SLA", "45 min"],
-  [3, "18:00", "1710", "Arabic-Speaking Meet & Greet", "Guest Services", "Khalid Al-Mansouri", "Priya N.", "Priya N.", "Completed", "Met", "40 min"],
-  [3, "11:25", "1209", "TV Remote Not Working", "Engineering", "Grace Kim", "Sarah K.", "Mike R.", "Completed", "Met", "27 min"],
-  [4, "13:00", "908", "In-Room Pasta Order for 2", "Room Service", "Ananya Kapoor", SYSTEM, "Anna P.", "Completed", "Met", "28 min"],
-  [4, "09:30", "1205", "Room Deep Clean", "Housekeeping", "Rohan Sharma", "Sarah A.", "Sarah A.", "Completed", "Breached", "3h 20m"],
-  [5, "20:10", "2501", "Spa Massage Booking, 5 PM", "Concierge", "Ava Thompson", SYSTEM, "John S.", "Completed", "Met", "15 min"],
-  [5, "15:45", "1904", "Shampoo and Soap Restock", "Housekeeping", "Sophia Lee", SYSTEM, "Maria S.", "Completed", "Met", "22 min"],
+  [1, "19:30", "2501", "Dinner Table for 4 Guests", "Food & Beverage", "Sarah Mitchell", SYSTEM, "Tom H.", "Completed", "SLA Met", "32 min"],
+  [1, "17:05", "1203", "Guest Wants to Speak to Staff", "Front Desk", "Olivia Brown", SYSTEM, "Maria S.", "Completed", "SLA Met", "5 min"],
+  [1, "14:10", "1802", "Bathroom Tap Leaking", "Engineering", "Liam Anderson", SYSTEM, "Mike R.", "Completed", "SLA Breached", "1h 05m"],
+  [1, "12:40", "1203", "Late Check-out Request", "Front Desk", "Olivia Brown", SYSTEM, "Sarah K.", "Completed", "SLA Met", "9 min"],
+  [2, "21:15", "1103", "Wake-up Call at 6:30 AM", "Front Desk", "Michael Johnson", SYSTEM, "Maria S.", "Completed", "SLA Met", "4 min"],
+  [2, "12:10", "1103", "Stained Bedding Complaint", "Housekeeping", "Michael Johnson", SYSTEM, "Sarah A.", "In Progress", "SLA Breached", NONE],
+  [2, "16:00", "602", "Heater Not Working", "Engineering", "Pooja Patel", SYSTEM, "Raj P.", "On Hold", "SLA Breached", NONE],
+  [2, "10:30", "2104", "Guest Asks for Privacy on Calls", "Front Desk", "Isabella Rossi", SYSTEM, "Sarah K.", "Completed", "SLA Met", "20 min"],
+  [3, "08:30", NONE, "Check Corridor Lights, Floor 12", "Engineering", NONE, "Raj P.", "Raj P.", "Completed", NONE, "45 min"],
+  [3, "18:00", "1710", "Arabic-Speaking Meet & Greet", "Guest Services", "Khalid Al-Mansouri", "Priya N.", "Priya N.", "Completed", "SLA Met", "40 min"],
+  [3, "11:25", "1209", "TV Remote Not Working", "Engineering", "Grace Kim", "Sarah K.", "Mike R.", "Completed", "SLA Met", "27 min"],
+  [4, "13:00", "908", "In-Room Pasta Order for 2", "Room Service", "Ananya Kapoor", SYSTEM, "Anna P.", "Completed", "SLA Met", "28 min"],
+  [4, "09:30", "1205", "Room Deep Clean", "Housekeeping", "Rohan Sharma", "Sarah A.", "Sarah A.", "Completed", "SLA Breached", "3h 20m"],
+  [5, "20:10", "2501", "Spa Massage Booking, 5 PM", "Concierge", "Ava Thompson", SYSTEM, "John S.", "Completed", "SLA Met", "15 min"],
+  [5, "15:45", "1904", "Shampoo and Soap Restock", "Housekeeping", "Sophia Lee", SYSTEM, "Maria S.", "Completed", "SLA Met", "22 min"],
   [6, "17:20", "1107", "Room Move Request (Duplicate)", "Front Desk", "William Taylor", SYSTEM, "Sarah K.", "Void", NONE, NONE],
 ];
 
