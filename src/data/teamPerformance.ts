@@ -44,6 +44,9 @@ const RAW: Record<string, Raw> = {
   Reservations: { tasks: 233, completed: 221, late: 6, overdueOpen: 1, completionMin: 15, complaints: 4, compensations: 1 },
 };
 
+/** the raw sample figures of one department (also used by the Response Time Report) */
+export const deptRaw = (d: string): Raw | undefined => RAW[d];
+
 const pct = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : "-");
 const mins = (m: number) => {
   const r = Math.round(m);

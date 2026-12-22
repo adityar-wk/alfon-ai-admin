@@ -177,7 +177,7 @@ const REPORTS: { name: string; desc: string }[] = [
   { name: "Team Performance Report", desc: "Task volume, SLA compliance, average resolution time, complaints and compensation by department." },
   { name: "Guest Satisfaction Report", desc: "Sentiment signals picked up from guest chats, with the guest, room and reservation dates." },
   { name: "SLA Breach Report", desc: "Tasks that missed their SLA escalation window, by department." },
-  { name: "Response Time Report", desc: "Average and peak response times across departments and channels." },
+  { name: "Response Time Report", desc: "How fast tasks are accepted and finished, by department and by channel." },
   { name: "Audit Trail", desc: "Escalations, overrides, reassignments and other task changes with who did what and when." },
 ];
 

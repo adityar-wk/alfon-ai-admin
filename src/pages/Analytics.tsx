@@ -79,13 +79,23 @@ const SATISFACTION = [4.3, 4.45, 4.2, 4.6, 4.55, 4.75];
 
 const HEAT_DEPTS = ["Front Desk", "Concierge", "Housekeeping", "Food & Bev", "Engineering", "Guest Rel."];
 // deterministic 0..1 intensity per dept/hour
-const heat = (d: number, h: number) => {
+export const heat = (d: number, h: number) => {
   const base = [[9, 15], [10, 18], [9, 17], [8, 13, 19], [10, 14], [10, 15]][d % 6];
   const peaks = base.map((p) => p + Math.floor(d / 6));
   if (h < 5) return 0.03 + (d === 0 && h === 0 ? 0.12 : 0);
   const near = Math.max(...peaks.map((p) => 1 - Math.min(Math.abs(h - p), 4) / 4));
   const wobble = ((h * 7 + d * 13) % 5) / 25;
   return Math.min(1, 0.12 + near * 0.72 + wobble);
+};
+
+/** the busiest hour (0 to 23) of a department in the Peak Hours heat map above; undefined if the department is not in the map */
+export const peakHourOf = (dept: string): number | undefined => {
+  const key = (n: string) => canonDept(n).replace(/s$/, "");
+  const d = DEPTS.findIndex((x) => key(x.name) === key(dept));
+  if (d < 0) return undefined;
+  let best = 0;
+  for (let h = 1; h < 24; h++) if (heat(d, h) > heat(d, best)) best = h;
+  return best;
 };
 
 const NATIONS: { country: string; label: string; pct: number }[] = [

@@ -1,6 +1,8 @@
 /** shared file helpers: a plain-text PDF table (no library) and a download trigger */
 
-export type PdfTable = { key: string; title: string; cols: string[]; notes?: Record<string, string>; /** relative column widths, when the columns are not all the same size */ widths?: number[] };
+export type PdfTable = { key: string; title: string; cols: string[]; notes?: Record<string, string>; /** relative column widths, when the columns are not all the same size */ widths?: number[]; /** heading above the table, for a report with more than one table */ sectionTitle?: string };
+/** a second table printed under the first one in the same file */
+export type PdfSection = { title: string; cols: string[]; widths?: number[]; rows: string[][] };
 
 export function saveBlob(blob: Blob, name: string) {
   const a = document.createElement("a");
@@ -17,7 +19,7 @@ const fitPdf = (s: string, width: number, size: number) => {
 };
 
 /** one-page-or-more PDF of the same rows the CSV uses, with no extra library */
-export function downloadPdf(r: PdfTable, rows: string[][], meta: string[]) {
+export function downloadPdf(r: PdfTable, rows: string[][], meta: string[], extra?: PdfSection) {
   const wide = r.cols.length >= 7 || !!r.notes;
   const W = wide ? 842 : 595;
   const H = wide ? 595 : 842;
@@ -26,10 +28,19 @@ export function downloadPdf(r: PdfTable, rows: string[][], meta: string[]) {
   const M = dense ? 24 : 40;
   const BODY = dense ? 7 : 9;
   const HEAD = dense ? 7 : 8;
-  const weights = r.widths && r.widths.length === r.cols.length ? r.widths : r.cols.map(() => 1);
-  const wsum = weights.reduce((n, w) => n + w, 0);
-  const colWs = weights.map((w) => ((W - M * 2) * w) / wsum);
-  const colXs = colWs.map((_, i) => M + colWs.slice(0, i).reduce((n, w) => n + w, 0));
+  // the table being printed: the first one, then the extra one if there is one
+  let curCols = r.cols;
+  let curTitle = r.sectionTitle;
+  let colWs: number[] = [];
+  let colXs: number[] = [];
+  const setCols = (cols: string[], widths?: number[]) => {
+    curCols = cols;
+    const weights = widths && widths.length === cols.length ? widths : cols.map(() => 1);
+    const wsum = weights.reduce((n, w) => n + w, 0);
+    colWs = weights.map((w) => ((W - M * 2) * w) / wsum);
+    colXs = colWs.map((_, i) => M + colWs.slice(0, i).reduce((n, w) => n + w, 0));
+  };
+  setCols(r.cols, r.widths);
   const pages: string[][] = [];
   let cmds: string[] = [];
   let y = H - M;
@@ -38,6 +49,20 @@ export function downloadPdf(r: PdfTable, rows: string[][], meta: string[]) {
     cmds.push("BT", `${color} rg`, `/${font} ${size} Tf`, `1 0 0 1 ${x.toFixed(1)} ${yy.toFixed(1)} Tm`, `(${pdfEscape(s)}) Tj`, "ET");
   };
   const rule = (yy: number) => cmds.push(`0.9 0.9 0.9 RG ${M} ${yy.toFixed(1)} m ${W - M} ${yy.toFixed(1)} l S`);
+  const tableHead = () => {
+    if (curTitle) {
+      txt("F2", 11, M, y, curTitle);
+      y -= 18;
+    }
+    curCols.forEach((c, i) => txt("F2", HEAD, colXs[i], y, fitPdf(c, colWs[i] - 8, HEAD)));
+    if (r.notes && curCols === r.cols) {
+      y -= 10;
+      r.cols.forEach((c, i) => r.notes?.[c] && txt("F1", 7, colXs[i], y, fitPdf(r.notes[c], colWs[i] - 8, 7), "0.45 0.45 0.45"));
+    }
+    y -= 6;
+    rule(y);
+    y -= 16;
+  };
   const header = (continued: boolean) => {
     txt("F2", 16, M, y - 16, r.title);
     y -= 28;
@@ -51,14 +76,7 @@ export function downloadPdf(r: PdfTable, rows: string[][], meta: string[]) {
       }
       y -= 6;
     }
-    r.cols.forEach((c, i) => txt("F2", HEAD, colXs[i], y, fitPdf(c, colWs[i] - 8, HEAD)));
-    if (r.notes) {
-      y -= 10;
-      r.cols.forEach((c, i) => r.notes?.[c] && txt("F1", 7, colXs[i], y, fitPdf(r.notes[c], colWs[i] - 8, 7), "0.45 0.45 0.45"));
-    }
-    y -= 6;
-    rule(y);
-    y -= 16;
+    tableHead();
   };
   const nextPage = () => {
     if (cmds.length) pages.push(cmds);
@@ -73,6 +91,18 @@ export function downloadPdf(r: PdfTable, rows: string[][], meta: string[]) {
     if (y < M + 16) nextPage();
     row.forEach((c, i) => txt("F1", BODY, colXs[i], y, fitPdf(String(c), colWs[i] - 8, BODY)));
     y -= 16;
+  }
+  if (extra) {
+    setCols(extra.cols, extra.widths);
+    curTitle = extra.title;
+    y -= 14;
+    if (y < M + 90) nextPage(); // not enough room for the heading and a row: the new page prints the heading itself
+    else tableHead();
+    for (const row of extra.rows) {
+      if (y < M + 16) nextPage();
+      row.forEach((c, i) => txt("F1", BODY, colXs[i], y, fitPdf(String(c), colWs[i] - 8, BODY)));
+      y -= 16;
+    }
   }
   pages.push(cmds);
 

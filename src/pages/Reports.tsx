@@ -26,6 +26,7 @@ import { AUDIT, TASKS } from "../data/tasks";
 import { usePersona } from "../persona";
 import { ScopePicker } from "../components/ScopePicker";
 import { TEAM_PERF_COLS, TEAM_PERF_WIDTHS, teamPerfRows, teamPerfTotal } from "../data/teamPerformance";
+import { RESPONSE_DEPT_COLS, RESPONSE_DEPT_WIDTHS, RESPONSE_CHANNEL_COLS, RESPONSE_CHANNEL_WIDTHS, responseDeptRows, responseChannelRows } from "../data/responseTime";
 import { SLA_BREACH_COLS, SLA_BREACH_WIDTHS, slaBreachReportData } from "../data/slaBreachReport";
 import { GUEST_SATISFACTION_COLS, GUEST_SATISFACTION_WIDTHS, guestSatisfactionData } from "../data/guestSatisfaction";
 import { useCompensationSettings } from "../data/compensation";
@@ -62,6 +63,10 @@ type Report = {
   widths?: number[];
   /** the report has no department column, so the department filter is hidden (a manager still only gets their own departments' rows) */
   noDeptFilter?: boolean;
+  /** heading above the table, for a report that has two tables */
+  sectionTitle?: string;
+  /** a second table shown and downloaded under the first; it is worked out from the departments left after filtering */
+  second?: { title: string; cols: string[]; widths?: number[]; build: (depts: string[]) => string[][] };
   /** ISO date of each row, so the date filter can narrow the rows */
   dates?: string[];
   /** where a row spans a date range (a reservation), the ISO end date of each row; the row stays when its range overlaps the chosen period */
@@ -121,9 +126,10 @@ const REPORTS: Report[] = [
   },
   {
     key: "response", title: "Response Time Report", icon: Timer, action: "generate",
-    desc: "Average and peak response times across departments and channels.",
-    cols: ["Channel", "Average", "Peak", "Fastest dept"],
-    rows: [["WhatsApp", "2m 10s", "9m 40s", "Front Desk"], ["Phone", "1m 30s", "6m 05s", "Operator"], ["Staff app", "3m 20s", "12m 00s", "Housekeeping"]],
+    desc: "How fast tasks are accepted and finished, by department and by channel.",
+    sectionTitle: "By Department", cols: RESPONSE_DEPT_COLS, widths: RESPONSE_DEPT_WIDTHS, preview: PREVIEW_ROWS,
+    rows: [], // built when the report opens
+    second: { title: "By Channel", cols: RESPONSE_CHANNEL_COLS, widths: RESPONSE_CHANNEL_WIDTHS, build: responseChannelRows },
   },
   {
     key: "language", title: "Language & Guest Origin Report", icon: Globe, action: "generate",
@@ -162,9 +168,14 @@ function filterRows(r: Report, f: Filters): string[][] {
   return r.rows.filter((row, i) => deptOk(row, i) && inRange(i));
 }
 
-function downloadCsv(r: Report, rows: string[][], meta: string[]) {
+function downloadCsv(r: Report, rows: string[][], meta: string[], second?: { title: string; cols: string[]; rows: string[][] }) {
   const q = (c: string) => `"${c.replace(/"/g, '""')}"`;
-  const lines = [[r.title], ...meta.map((m) => [m]), [], r.cols.map((c) => (r.notes?.[c] ? `${c} (${r.notes[c].toLowerCase()})` : c)), ...rows].map((row) => row.map(q).join(","));
+  const lines = [
+    [r.title], ...meta.map((m) => [m]), [],
+    ...(r.sectionTitle ? [[r.sectionTitle]] : []),
+    r.cols.map((c) => (r.notes?.[c] ? `${c} (${r.notes[c].toLowerCase()})` : c)), ...rows,
+    ...(second ? [[], [second.title], second.cols, ...second.rows] : []),
+  ].map((row) => row.map(q).join(","));
   saveBlob(new Blob([lines.join("\n")], { type: "text/csv" }), `${r.key}-report.csv`);
 }
 
@@ -202,6 +213,7 @@ export default function Reports() {
     }
     if (r.key === "task") r = { ...r, ...taskReportData() };
     if (r.key === "breach") r = { ...r, ...slaBreachReportData() };
+    if (r.key === "response") r = { ...r, rows: responseDeptRows(ALL_DEPTS) };
     if (r.key === "complaint") r = { ...r, ...complaintReportData() };
     if (r.key === "satisfaction") r = { ...r, ...guestSatisfactionData() };
     if (r.key === "compensation") {
@@ -226,6 +238,9 @@ export default function Reports() {
   // a report with a preview limit shows only its first rows on screen; the downloads hold all of them
   const limited = !!active?.preview && reportRows.length > active.preview;
   const shownRows = limited ? reportRows.slice(0, active!.preview) : exportRows;
+  // a report with a second table: worked out from the departments still shown after filtering
+  const secondRows = active?.second && reportRows.length ? active.second.build(reportRows.map((r) => r[0])) : null;
+  const secondExport = active?.second && secondRows ? { title: active.second.title, cols: active.second.cols, widths: active.second.widths, rows: secondRows } : undefined;
   const noDept = !!active?.noDeptFilter;
   const meta = [`Period: ${niceDate(applied.from)} - ${niceDate(applied.to)}`, ...(noDept ? [] : [`Department: ${appliedLabel}`]), `Generated for: ${scopeLabel}`];
   const rangeOk = !!filters.from && !!filters.to && filters.from <= filters.to && (noDept || filters.depts.length > 0);
@@ -261,7 +276,7 @@ export default function Reports() {
       </main>
 
       {active && (
-        <Overlay onClose={() => setActive(null)} title={active.title} wide extraWide={active.cols.length >= 7} huge={active.cols.length >= 10 || !!active.nowrap}>
+        <Overlay onClose={() => setActive(null)} title={active.title} wide extraWide={active.cols.length >= 7} huge={active.cols.length >= 9 || !!active.nowrap}>
           <div className="border-b border-line bg-subtle/40 px-6 py-4">
             <div className="mb-2.5 flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-tertiary">Filters</span>
@@ -313,6 +328,7 @@ export default function Reports() {
               {!noDept && <span><span className="text-ink-tertiary">{applied.depts.length === 1 ? "Department" : "Departments"}</span> {appliedLabel}</span>}
               <span className="text-ink-tertiary">{reportRows.length} {reportRows.length === 1 ? "row" : "rows"}</span>
             </div>
+            {active.sectionTitle && <h3 className="mb-2 text-[13px] font-semibold text-ink">{active.sectionTitle}</h3>}
             <div className="overflow-x-auto">
               <ReportTable r={{ ...active, rows: shownRows }} totalRow={!limited && exportRows.length > reportRows.length} />
             </div>
@@ -321,13 +337,21 @@ export default function Reports() {
                 Showing {shownRows.length} of {reportRows.length} rows. Download the PDF or CSV to see the complete list.
               </p>
             )}
+            {active.second && secondRows && (
+              <div className="mt-6">
+                <h3 className="mb-2 text-[13px] font-semibold text-ink">{active.second.title}</h3>
+                <div className="overflow-x-auto">
+                  <ReportTable r={{ key: active.key, title: active.second.title, icon: active.icon, desc: "", action: active.action, cols: active.second.cols, rows: secondRows }} />
+                </div>
+              </div>
+            )}
             {!reportRows.length && <p className="pt-4 text-center text-[13px] text-ink-tertiary">Nothing to report for this filter.</p>}
           </div>
           <div className="flex justify-end gap-2 border-t border-line px-6 py-3.5">
-            <Button variant="outline" onClick={() => { downloadPdf(active, exportRows, meta); flash("PDF downloaded"); }}>
+            <Button variant="outline" onClick={() => { downloadPdf(active, exportRows, meta, secondExport); flash("PDF downloaded"); }}>
               <Download className="h-4 w-4" /> PDF
             </Button>
-            <Button onClick={() => { downloadCsv(active, exportRows, meta); flash("CSV downloaded"); }}>
+            <Button onClick={() => { downloadCsv(active, exportRows, meta, secondExport); flash("CSV downloaded"); }}>
               <Download className="h-4 w-4" /> CSV
             </Button>
           </div>
