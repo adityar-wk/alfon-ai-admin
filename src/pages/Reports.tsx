@@ -156,7 +156,7 @@ export default function Reports() {
   const list = manager ? [...REPORTS.filter((r) => r.key !== "language" && r.key !== "compensation"), AUDIT_REPORT] : REPORTS;
   const scopeLabel = manager ? scopeDepts.join(", ") : "All departments";
   const [active, setActive] = useState<Report | null>(null);
-  const deptOptions = manager ? scopeDepts : ["Housekeeping", "Front Desk", "Room Service", "Engineering", "Concierge", "Guest Services", "Food & Beverage"];
+  const deptOptions = manager ? scopeDepts : ["Housekeeping", "Front Desk", "Room Service", "Engineering", "Concierge", "Guest Services", "Food & Beverage", "Security"];
   const [filters, setFilters] = useState<Filters>({ from: daysAgo(6), to: daysAgo(0), depts: deptOptions });
   const [applied, setApplied] = useState<Filters>({ from: daysAgo(6), to: daysAgo(0), depts: deptOptions });
   const [toast, setToast] = useState<string | null>(null);
