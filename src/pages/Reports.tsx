@@ -45,6 +45,10 @@ type Report = {
   notes?: Record<string, string>;
   /** long text columns: let cells wrap instead of running past the edge */
   wrap?: boolean;
+  /** keep every cell on one line so a wide table stays tidy */
+  nowrap?: boolean;
+  /** show only this many rows on screen; PDF and CSV always hold the complete list */
+  preview?: number;
   /** relative column widths for the PDF */
   widths?: number[];
   /** ISO date of each row, so the date filter can narrow the rows */
@@ -67,7 +71,7 @@ const REPORTS: Report[] = [
   {
     key: "task", title: "Task Report", icon: ListChecks, action: "generate",
     desc: "Every task with its room, guest, department, who logged and owns it, status, SLA status and completion time.",
-    cols: TASK_REPORT_COLS, widths: TASK_REPORT_WIDTHS, wrap: true,
+    cols: TASK_REPORT_COLS, widths: TASK_REPORT_WIDTHS, nowrap: true, preview: 4,
     rows: [], // one row per task, built when the report opens
   },
   {
@@ -201,6 +205,8 @@ export default function Reports() {
   const totalOf = active?.key === "team" ? teamPerfTotal : active?.key === "satisfaction" ? satisfactionTotal : null;
   const exportRows =
     totalOf && reportRows.length > 1 ? [...reportRows, totalOf(totalLabel, reportRows.map((r) => r[0]))] : reportRows;
+  // a report with a preview limit shows only its newest rows on screen; the downloads hold all of them
+  const shownRows = active?.preview ? exportRows.slice(0, active.preview) : exportRows;
   const meta = [`Period: ${niceDate(applied.from)} - ${niceDate(applied.to)}`, `Department: ${appliedLabel}`, `Generated for: ${scopeLabel}`];
   const rangeOk = !!filters.from && !!filters.to && filters.from <= filters.to && filters.depts.length > 0;
 
@@ -286,8 +292,13 @@ export default function Reports() {
               <span className="text-ink-tertiary">{reportRows.length} {reportRows.length === 1 ? "row" : "rows"}</span>
             </div>
             <div className="overflow-x-auto">
-              <ReportTable r={{ ...active, rows: exportRows }} totalRow={exportRows.length > reportRows.length} />
+              <ReportTable r={{ ...active, rows: shownRows }} totalRow={exportRows.length > reportRows.length && shownRows.length === exportRows.length} />
             </div>
+            {shownRows.length < exportRows.length && (
+              <p className="pt-4 text-center text-[13px] text-ink-secondary">
+                Showing the latest {shownRows.length} of {exportRows.length} rows. Download the PDF or CSV to see the complete list.
+              </p>
+            )}
             {!reportRows.length && <p className="pt-4 text-center text-[13px] text-ink-tertiary">Nothing to report for this filter.</p>}
           </div>
           <div className="flex justify-end gap-2 border-t border-line px-6 py-3.5">
@@ -326,13 +337,14 @@ const SLA_PILL: Record<string, string> = {
 };
 
 function ReportTable({ r, totalRow }: { r: Report; totalRow?: boolean }) {
+  const dense = r.cols.length >= 10; // many columns: smaller text and tighter spacing so the table stays tidy
   return (
     <div className="overflow-hidden rounded-[20px] border border-line/40 bg-white shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
-      <table className="w-full text-left text-[13px]">
+      <table className={`w-full text-left ${dense ? "text-[12.5px]" : "text-[13px]"}`}>
         <thead>
-          <tr className="bg-[#F4F4F5] text-[12px] uppercase tracking-wide text-[#6B7280]">
+          <tr className={`bg-[#F4F4F5] uppercase tracking-wide text-[#6B7280] ${dense ? "text-[11px]" : "text-[12px]"}`}>
             {r.cols.map((c) => (
-              <th key={c} className="py-3.5 pl-6 align-top font-medium">
+              <th key={c} className={`align-top font-medium ${dense ? "whitespace-nowrap py-3 pl-4 pr-2" : "py-3.5 pl-6"}`}>
                 {c}
                 {r.notes?.[c] && <span className="mt-0.5 block text-[10px] font-normal normal-case tracking-normal text-ink-tertiary">{r.notes[c]}</span>}
               </th>
@@ -343,7 +355,7 @@ function ReportTable({ r, totalRow }: { r: Report; totalRow?: boolean }) {
           {r.rows.map((row, i) => (
             <tr key={i} className={`border-b border-line/50 last:border-0 ${totalRow && i === r.rows.length - 1 ? "bg-subtle/60 font-semibold" : ""}`}>
               {row.map((c, j) => (
-                <td key={j} className={`py-3.5 pr-3 ${r.cols.length >= 10 ? "pl-4" : "pl-6"} ${r.cols.length >= 7 && !r.wrap ? "whitespace-nowrap" : r.wrap && ["Amount", "Status", "Date", "Time", "Room No", "SLA Status", "Completion Time"].includes(r.cols[j]) ? "whitespace-nowrap" : ""}`}>
+                <td key={j} className={`${dense ? "py-3 pl-4 pr-2" : "py-3.5 pl-6 pr-3"} ${r.nowrap || (r.cols.length >= 7 && !r.wrap) ? "whitespace-nowrap" : r.wrap && ["Amount", "Status", "Date", "Time", "Room No", "SLA Status", "Completion Time"].includes(r.cols[j]) ? "whitespace-nowrap" : ""}`}>
                   {r.cols[j] === "Status" ? (
                     <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium ${STATUS_PILL[c.toLowerCase()] ?? "bg-amber-50 text-amber-700"}`}>{c}</span>
                   ) : r.cols[j] === "SLA Status" && SLA_PILL[c] ? (
