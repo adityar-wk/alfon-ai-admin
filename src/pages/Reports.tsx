@@ -27,8 +27,10 @@ import { usePersona } from "../persona";
 import { ScopePicker } from "../components/ScopePicker";
 import { TEAM_PERF_COLS, teamPerfRows, teamPerfTotal } from "../data/teamPerformance";
 import { SAT_COLS, SAT_NOTES, satisfactionRows, satisfactionTotal } from "../data/guestSatisfaction";
-import { money } from "../data/compensation";
+import { useCompensationSettings } from "../data/compensation";
+import { COMPENSATION_REPORT_WIDTHS, compensationReportCols, compensationReportData } from "../data/compensationReport";
 import { TASK_REPORT_COLS, TASK_REPORT_WIDTHS, taskReportData } from "../data/taskReport";
+import { COMPLAINT_REPORT_COLS, COMPLAINT_REPORT_WIDTHS, complaintReportData } from "../data/complaintReport";
 
 type Action = "view" | "generate" | "download";
 
@@ -53,6 +55,8 @@ type Report = {
   widths?: number[];
   /** ISO date of each row, so the date filter can narrow the rows */
   dates?: string[];
+  /** department of each row, for reports that do not show a Department column but still follow the department filter */
+  depts?: string[];
 };
 
 const REPORTS: Report[] = [
@@ -76,16 +80,15 @@ const REPORTS: Report[] = [
   },
   {
     key: "complaint", title: "Complaint Report", icon: AlertTriangle, action: "generate",
-    desc: "Guest complaints logged, their category, and resolution status.",
-    cols: ["Category", "Logged", "Resolved", "Open"],
-    rows: [["Room move", "67", "60", "7"], ["AC not working", "31", "29", "2"], ["Elevator issues", "18", "18", "0"], ["Noise disturbance", "11", "9", "2"]],
+    desc: "Every guest complaint with who logged and completed it, when it was completed, and any compensation given.",
+    cols: COMPLAINT_REPORT_COLS, widths: COMPLAINT_REPORT_WIDTHS, nowrap: true,
+    rows: [], // one row per complaint, built when the report opens
   },
   {
     key: "compensation", title: "Compensation Report", icon: DollarSign, action: "generate",
-    desc: "Compensation issued to guests with reason and approval trail.",
-    cols: ["Guest", "Room", "Compensation", "Reason", "Amount", "Approved by", "Status"], wrap: true,
-    // earlier entries; compensation logged on tasks is added above these when the report opens
-    rows: [["James Wilson", "2205", "Other — Dinner voucher", "AC outage", "USD 120", "Sophia Carter", "Completed"], ["Liam Anderson", "1802", "Other — Spa voucher", "Plumbing issue", "USD 80", "Sophia Carter", "Completed"], ["Ava Thompson", "2501", "Other — Bar credit", "Noise", "USD 40", "Noah B.", "Not completed"], ["Emma Davis", "1608", "Other — Breakfast credit", "Late breakfast", "USD 25", "Sophia Carter", "Completed"]],
+    desc: "Compensation given to guests on complaints, with the complaint, type, amount and who approved it.",
+    cols: compensationReportCols("USD"), widths: COMPENSATION_REPORT_WIDTHS, nowrap: true,
+    rows: [], // built when the report opens: compensation logged on tasks, then earlier entries
   },
   {
     key: "team", title: "Team Performance Report", icon: Users, action: "generate",
@@ -144,8 +147,9 @@ type Filters = { from: string; to: string; depts: string[] };
 function filterRows(r: Report, f: Filters): string[][] {
   const di = r.cols.findIndex((c) => /^(department|dept)$/i.test(c));
   const inRange = (i: number) => !r.dates || (r.dates[i] >= f.from && r.dates[i] <= f.to);
-  if (di < 0 && !r.dates) return r.rows;
-  return r.rows.filter((row, i) => (di < 0 || f.depts.includes(row[di])) && inRange(i));
+  const deptOk = (row: string[], i: number) => (di >= 0 ? f.depts.includes(row[di]) : r.depts ? f.depts.includes(r.depts[i]) : true);
+  if (di < 0 && !r.dates && !r.depts) return r.rows;
+  return r.rows.filter((row, i) => deptOk(row, i) && inRange(i));
 }
 
 function downloadCsv(r: Report, rows: string[][], meta: string[]) {
@@ -156,6 +160,7 @@ function downloadCsv(r: Report, rows: string[][], meta: string[]) {
 
 export default function Reports() {
   const { manager, scopeDepts, inScope } = usePersona();
+  const { currency: hotelCurrency } = useCompensationSettings();
   // hotel-wide reports (guest origin, compensation) stay with the General Manager
   const list = manager ? [...REPORTS.filter((r) => r.key !== "language" && r.key !== "compensation"), AUDIT_REPORT] : REPORTS;
   const scopeLabel = manager ? scopeDepts.join(", ") : "All departments";
@@ -186,11 +191,12 @@ export default function Reports() {
       };
     }
     if (r.key === "task") r = { ...r, ...taskReportData() };
+    if (r.key === "complaint") r = { ...r, ...complaintReportData() };
     if (r.key === "compensation") {
       const logged = TASKS.flatMap((t) =>
-        (t.compensation ?? []).map((c) => [t.guest, t.room, c.type, c.reason, money(c.amount, c.currency), c.approvedBy, "Completed"]),
+        (t.compensation ?? []).map((c) => ({ guest: t.guest, room: t.room, complaint: t.title, type: c.type, amount: c.amount, currency: c.currency, approvedBy: c.approvedBy })),
       );
-      r = { ...r, rows: [...logged, ...r.rows] };
+      r = { ...r, ...compensationReportData(hotelCurrency, logged) };
     }
     const fresh = { from: daysAgo(6), to: daysAgo(0), depts: deptOptions };
     setFilters(fresh);
@@ -241,7 +247,7 @@ export default function Reports() {
       </main>
 
       {active && (
-        <Overlay onClose={() => setActive(null)} title={active.title} wide extraWide={active.cols.length >= 7} huge={active.cols.length >= 10}>
+        <Overlay onClose={() => setActive(null)} title={active.title} wide extraWide={active.cols.length >= 7} huge={active.cols.length >= 10 || !!active.nowrap}>
           <div className="border-b border-line bg-subtle/40 px-6 py-4">
             <div className="mb-2.5 flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-tertiary">Filters</span>
@@ -335,7 +341,7 @@ const SLA_PILL: Record<string, string> = {
 };
 
 function ReportTable({ r, totalRow }: { r: Report; totalRow?: boolean }) {
-  const dense = r.cols.length >= 10; // many columns: smaller text and tighter spacing so the table stays tidy
+  const dense = r.cols.length >= 10 || !!r.nowrap; // wide tables: smaller text and tighter spacing so the table stays tidy
   // the wrapper below scrolls sideways when the screen is narrower than the table (tablet, mobile)
   return (
     <div className="overflow-x-auto rounded-[20px] border border-line/40 bg-white shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
