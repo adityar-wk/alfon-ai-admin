@@ -28,9 +28,9 @@ const fmt = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).p
 type Seed = { day: number; time: string; room: string; by: string; dept: string; to: string; target: number; took: number | null; over?: number };
 const SEED: Seed[] = [
   { day: 0, time: "09:42", room: "2205", by: "Sarah K.", dept: "Engineering", to: "Mike R.", target: 30, took: null, over: 18 },
-  { day: 0, time: "08:20", room: "1209", by: "Maria S.", dept: "Housekeeping", to: UNASSIGNED, target: 30, took: null, over: 130 },
+  { day: 0, time: "08:20", room: "1209", by: SYSTEM, dept: "Housekeeping", to: UNASSIGNED, target: 30, took: null, over: 130 },
   { day: 0, time: "08:05", room: "908", by: "Priya N.", dept: "Room Service", to: "Anna P.", target: 30, took: 44 },
-  { day: 1, time: "14:10", room: "1802", by: "Sarah K.", dept: "Engineering", to: "Mike R.", target: 45, took: 65 },
+  { day: 1, time: "14:10", room: "1802", by: SYSTEM, dept: "Engineering", to: "Mike R.", target: 45, took: 65 },
   { day: 2, time: "16:00", room: "602", by: SYSTEM, dept: "Engineering", to: "Raj P.", target: 45, took: null, over: 2505 },
   { day: 2, time: "12:10", room: "1103", by: SYSTEM, dept: "Housekeeping", to: "Sarah A.", target: 30, took: null, over: 2750 },
   { day: 3, time: "19:40", room: "2104", by: SYSTEM, dept: "Room Service", to: "Anna P.", target: 30, took: 52 },
