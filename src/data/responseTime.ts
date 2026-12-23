@@ -14,13 +14,17 @@ import { peakHourOf } from "../pages/Analytics";
  *   On-Time Rate    tasks done before their SLA timer reached 00:00, out of all tasks in the department
  *   SLA Breaches    tasks that went past their SLA time (done late, or still open past it)
  *
- * By Channel: one row, "System" (tasks the AI created from guest chats). No Share column.
+ * By Channel: two rows.
+ *   System  requests the AI created tasks for from guest chats
+ *   Staff   the remaining guest chat requests, handled by staff
+ *   Share   each row's part of all requests, as a percentage (the two add up to 100%)
+ * The three timing columns are filled for System only; the Staff row shows "-" there until the client confirms how they are measured.
  */
 export const RESPONSE_DEPT_COLS = ["Department", "Tasks", "Avg Response", "Avg Time Taken", "Fastest", "Slowest", "Peak Hour", "On-Time Rate", "SLA Breaches"];
 export const RESPONSE_DEPT_WIDTHS = [1.5, 0.7, 1.1, 1.2, 0.9, 0.9, 1.7, 1.0, 1.1];
 
-export const RESPONSE_CHANNEL_COLS = ["Channel", "Requests", "Avg First Reply to Guest", "Avg Response (Staff)", "Avg Time Taken"];
-export const RESPONSE_CHANNEL_WIDTHS = [1.2, 1, 2, 1.7, 1.4];
+export const RESPONSE_CHANNEL_COLS = ["Channel", "Requests", "Avg First Reply to Guest", "Avg Response (Staff)", "Avg Time Taken", "Share"];
+export const RESPONSE_CHANNEL_WIDTHS = [1.2, 1, 2, 1.7, 1.4, 0.9];
 
 // sample figures not held anywhere else: average response in seconds, fastest and slowest time taken in minutes
 const EXTRA: Record<string, { resp: number; fast: number; slow: number }> = {
@@ -74,11 +78,17 @@ export const responseDeptRows = (depts: string[]) =>
 const SYSTEM_SHARE = 0.85;
 const FIRST_REPLY = "8 sec";
 
-/** the single System row, worked out for the given departments only */
+/** the System row and the Staff row, worked out for the given departments only */
 export const responseChannelRows = (depts: string[]): string[][] => {
   const ds = depts.filter((d) => deptRaw(d) && EXTRA[d]);
   const tasks = ds.reduce((n, d) => n + deptRaw(d)!.tasks, 0);
-  if (!tasks) return [["System", "-", "-", "-", "-"]];
+  if (!tasks) return [["System", "-", "-", "-", "-", "-"], ["Staff", "-", "-", "-", "-", "-"]];
   const avg = (f: (d: string) => number) => ds.reduce((n, d) => n + f(d) * deptRaw(d)!.tasks, 0) / tasks;
-  return [["System", count(Math.round(tasks * SYSTEM_SHARE)), FIRST_REPLY, secs(avg((d) => EXTRA[d].resp)), mins(avg((d) => deptRaw(d)!.completionMin))]];
+  const system = Math.round(tasks * SYSTEM_SHARE);
+  const staff = tasks - system;
+  const systemPct = Math.round((system / tasks) * 100);
+  return [
+    ["System", count(system), FIRST_REPLY, secs(avg((d) => EXTRA[d].resp)), mins(avg((d) => deptRaw(d)!.completionMin)), `${systemPct}%`],
+    ["Staff", count(staff), "-", "-", "-", `${100 - systemPct}%`],
+  ];
 };
