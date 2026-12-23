@@ -293,7 +293,30 @@ export default function Reports() {
       </main>
 
       {active && (
-        <Overlay onClose={() => setActive(null)} title={active.title} wide extraWide={active.cols.length >= 7} huge={active.cols.length >= 9 || !!active.nowrap}>
+        <Overlay
+          onClose={() => setActive(null)}
+          title={active.title}
+          wide
+          extraWide={active.cols.length >= 7}
+          huge={active.cols.length >= 9 || !!active.nowrap}
+          footer={
+            // stays at the bottom of the window while the report scrolls, so the downloads are always in view
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line bg-white px-6 py-3">
+              <p className="min-w-0 text-[13px] text-ink-secondary">
+                {!onSecond && limited && `Showing ${shownRows.length} of ${reportRows.length} rows. Download the PDF or CSV to see the complete list.`}
+                {onSecond && secondLimited && secondRows && secondShown && `Showing ${secondShown.length} of ${secondRows.length} rows. Download the PDF or CSV to see the complete list.`}
+              </p>
+              <div className="ml-auto flex gap-2">
+                <Button variant="outline" onClick={() => { downloadPdf(active, exportRows, meta, secondExport); flash("PDF downloaded"); }}>
+                  <Download className="h-4 w-4" /> PDF
+                </Button>
+                <Button onClick={() => { downloadCsv(active, exportRows, meta, secondExport); flash("CSV downloaded"); }}>
+                  <Download className="h-4 w-4" /> CSV
+                </Button>
+              </div>
+            </div>
+          }
+        >
           {active.second && (
             <div role="tablist" className="flex flex-wrap gap-2 border-b border-line px-6 py-3.5">
               {[active.sectionTitle ?? "Table 1", active.second.title].map((label, i) => (
@@ -365,11 +388,6 @@ export default function Reports() {
               <ReportTable r={{ ...active, rows: shownRows }} totalRow={!limited && exportRows.length > reportRows.length} />
             </div>
             )}
-            {limited && !onSecond && (
-              <p className="pt-4 text-center text-[13px] text-ink-secondary">
-                Showing {shownRows.length} of {reportRows.length} rows. Download the PDF or CSV to see the complete list.
-              </p>
-            )}
             {active.second && secondRows && onSecond && (
               <div>
                 <div className="overflow-x-auto">
@@ -377,20 +395,7 @@ export default function Reports() {
                 </div>
               </div>
             )}
-            {secondLimited && onSecond && secondRows && secondShown && (
-              <p className="pt-4 text-center text-[13px] text-ink-secondary">
-                Showing {secondShown.length} of {secondRows.length} rows. Download the PDF or CSV to see the complete list.
-              </p>
-            )}
             {!reportRows.length && <p className="pt-4 text-center text-[13px] text-ink-tertiary">Nothing to report for this filter.</p>}
-          </div>
-          <div className="flex justify-end gap-2 border-t border-line px-6 py-3.5">
-            <Button variant="outline" onClick={() => { downloadPdf(active, exportRows, meta, secondExport); flash("PDF downloaded"); }}>
-              <Download className="h-4 w-4" /> PDF
-            </Button>
-            <Button onClick={() => { downloadCsv(active, exportRows, meta, secondExport); flash("CSV downloaded"); }}>
-              <Download className="h-4 w-4" /> CSV
-            </Button>
           </div>
         </Overlay>
       )}
@@ -469,7 +474,7 @@ function ReportTable({ r, totalRow }: { r: Report; totalRow?: boolean }) {
   );
 }
 
-function Overlay({ title, onClose, wide, extraWide, huge, children }: { title: string; onClose: () => void; wide?: boolean; extraWide?: boolean; huge?: boolean; children: React.ReactNode }) {
+function Overlay({ title, onClose, wide, extraWide, huge, footer, children }: { title: string; onClose: () => void; wide?: boolean; extraWide?: boolean; huge?: boolean; /** pinned under the scrolling content */ footer?: React.ReactNode; children: React.ReactNode }) {
   useEffect(() => {
     const h = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", h);
@@ -485,6 +490,7 @@ function Overlay({ title, onClose, wide, extraWide, huge, children }: { title: s
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+        {footer}
       </div>
     </div>
   );
