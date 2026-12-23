@@ -13,6 +13,7 @@ import { phoneOf, type ChatGuest, type NewChatResult } from "../data/newChat";
 import { GUESTS as BASE_GUESTS, type Guest } from "../data/guests";
 import { buildProfile, seedChat } from "./GuestProfile";
 import { useActionItems } from "../data/guestIntel";
+import { STAY_YEAR, dayLabel } from "../appToday";
 import { AI_DRAFTS, TASKS } from "../data/tasks";
 import { MESSAGE_TEMPLATES as TEMPLATES } from "../data/templates";
 import { sampleUnread } from "../linestaff/mobile";
@@ -49,7 +50,7 @@ export default function GuestChats() {
     ...(orphanName && !BASE_GUESTS.some((g) => g.name === orphanName)
       ? [{
           id: ORPHAN_ID, name: orphanName, initials: orphanName.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase(), contact: "+1 (555) 123-4567",
-          room: params.get("room") ?? "—", roomType: "Standard Room", from: "May 22", to: "May 26", nights: 4, country: "United Kingdom",
+          room: params.get("room") ?? "—", roomType: "Standard Room", from: dayLabel(0), to: dayLabel(4), nights: 4, country: "United Kingdom",
           status: "In House" as const, type: "Leisure" as const, last: null, tint: "bg-subtle text-ink-secondary",
         }]
       : []),
@@ -274,8 +275,8 @@ export default function GuestChats() {
             {guest.country && <div className="flex items-center gap-3"><Flag country={guest.country} /> {guest.country}</div>}
             {guest.nights > 0 && (
               <>
-                <div className="flex items-center gap-3"><Calendar className="h-4 w-4 text-ink-tertiary" /> Check-in: {guest.from}, 2025</div>
-                <div className="flex items-center gap-3"><Calendar className="h-4 w-4 text-ink-tertiary" /> Check-out: {guest.to}, 2025</div>
+                <div className="flex items-center gap-3"><Calendar className="h-4 w-4 text-ink-tertiary" /> Check-in: {guest.from}, {guest.year ?? STAY_YEAR}</div>
+                <div className="flex items-center gap-3"><Calendar className="h-4 w-4 text-ink-tertiary" /> Check-out: {guest.to}, {guest.year ?? STAY_YEAR}</div>
                 <div className="flex items-center gap-3"><Hourglass className="h-4 w-4 text-ink-tertiary" /> {guest.nights} Nights</div>
                 <div className="flex items-center gap-3"><BedDouble className="h-4 w-4 text-ink-tertiary" /> {guest.roomType}</div>
                 <div className="flex items-center gap-3"><Users className="h-4 w-4 text-ink-tertiary" /> 2 Adults</div>

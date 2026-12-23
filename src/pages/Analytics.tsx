@@ -8,10 +8,12 @@ import { Donut } from "../components/Donut";
 import { Flag } from "../components/Flag";
 import { usePersona, canonDept } from "../persona";
 import { ScopePicker } from "../components/ScopePicker";
+import { APP_TODAY, addDays } from "../appToday";
 
 /* ---------- range ---------- */
 
 type RangeKey = "week" | "month" | "custom";
+const isoOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const fmtDate = (iso: string) =>
   new Date(iso + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
@@ -118,22 +120,23 @@ export default function Analytics() {
   const [range, setRange] = useState<RangeKey>("week");
   const [offset, setOffset] = useState(0); // weeks back from the current week
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [from, setFrom] = useState("2026-05-01");
-  const [to, setTo] = useState("2026-05-15");
+  const [from, setFrom] = useState(isoOf(addDays(APP_TODAY, -22)));
+  const [to, setTo] = useState(isoOf(APP_TODAY));
   const [breakdown, setBreakdown] = useState<{ title: string; items: [string, number][]; total: number } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const days = Math.max(1, Math.round((new Date(to).getTime() - new Date(from).getTime()) / 86400000) + 1);
   const factor = range === "week" ? Math.max(0.5, 1 - 0.06 * offset) : range === "month" ? 4.3 : days / 7;
   const scale = (n: number) => Math.round(n * factor);
-  const weekStart = new Date(2026, 4, 3 - 7 * offset);
-  const weekEnd = new Date(2026, 4, 9 - 7 * offset);
+  // the week (Sunday to Saturday) that holds today, then earlier weeks
+  const weekStart = addDays(APP_TODAY, -APP_TODAY.getDay() - 7 * offset);
+  const weekEnd = addDays(weekStart, 6);
   const short = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   const label =
     range === "week"
       ? `${short(weekStart)} – ${short(weekEnd)}, ${weekEnd.getFullYear()}`
       : range === "month"
-        ? "May 1 – May 31, 2026"
+        ? `${short(new Date(APP_TODAY.getFullYear(), APP_TODAY.getMonth(), 1))} – ${short(new Date(APP_TODAY.getFullYear(), APP_TODAY.getMonth() + 1, 0))}, ${APP_TODAY.getFullYear()}`
         : `${fmtDate(from)} – ${fmtDate(to)}`;
   const period = range === "week" ? (offset === 0 ? "This Week" : offset === 1 ? "Last Week" : "Earlier week") : range === "month" ? "This Month" : "Custom";
   const activeFilters = range === "week" && offset === 0 ? 0 : 1;

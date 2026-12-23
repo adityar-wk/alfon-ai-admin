@@ -6,6 +6,7 @@
  * The same guest can appear more than once, with a different reservation and a separate signal.
  * Department is not shown. It only decides which departments' signals a manager sees.
  */
+import { appNow } from "../appToday";
 export const GUEST_SATISFACTION_COLS = ["Reservation", "Guest Name", "Room No", "Sentiment Signal"];
 
 /** relative column widths for the PDF */
@@ -39,7 +40,7 @@ const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.ge
  * Rows built from today's date. Each row also carries its reservation start and end (ISO) and its department,
  * so the date filter can keep the reservations that overlap the chosen period.
  */
-export function guestSatisfactionData(today = new Date()): { rows: string[][]; dates: string[]; ends: string[]; depts: string[] } {
+export function guestSatisfactionData(today = appNow()): { rows: string[][]; dates: string[]; ends: string[]; depts: string[] } {
   const at = (n: number) => { const d = new Date(today); d.setDate(d.getDate() - n); return d; };
   const nice = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   return {

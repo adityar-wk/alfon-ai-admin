@@ -1,4 +1,5 @@
 /** Sample rows for the Complaint Report: one row per complaint task, newest first. */
+import { appNow } from "../appToday";
 
 export const COMPLAINT_REPORT_COLS = [
   "Date", "Time", "Room No", "Guest Name", "Complaint", "Logged By", "Completed By",
@@ -37,7 +38,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 /** rows built from today's date; each row also carries its ISO date and department so the report filters can use them */
-export function complaintReportData(today = new Date()): { rows: string[][]; dates: string[]; depts: string[] } {
+export function complaintReportData(today = appNow()): { rows: string[][]; dates: string[]; depts: string[] } {
   const at = (n: number) => { const d = new Date(today); d.setDate(d.getDate() - n); return d; };
   const nice = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   const sorted = [...SEED].sort((a, b) => a.day - b.day || b.time.localeCompare(a.time)); // newest first

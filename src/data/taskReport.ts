@@ -1,4 +1,5 @@
 /** Sample rows for the Task Report: one row per task, newest first. */
+import { appNow } from "../appToday";
 
 export const TASK_REPORT_COLS = [
   "Date", "Time", "Room No", "Task", "Department", "Guest Name",
@@ -56,7 +57,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 /** rows built from today's date, with the ISO date of each row so the date filter can use it */
-export function taskReportData(today = new Date()): { rows: string[][]; dates: string[] } {
+export function taskReportData(today = appNow()): { rows: string[][]; dates: string[] } {
   const at = (n: number) => { const d = new Date(today); d.setDate(d.getDate() - n); return d; };
   const sorted = [...SEED].sort((a, b) => a[0] - b[0] || b[1].localeCompare(a[1])); // newest first
   return {

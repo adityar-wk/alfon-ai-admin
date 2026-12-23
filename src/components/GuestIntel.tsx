@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import type { NeedStatus } from "../data/guestIntel";
 
-/** small salmon chip with the day the item is for: "May 14" or "Whole stay" */
+/** small salmon chip with the day the item is for: "Dec 23" or "Whole stay" */
 export function DateChip({ label }: { label: string }) {
   return <span className="whitespace-nowrap rounded-full bg-brand-tint px-2 py-0.5 text-[11px] font-medium text-brand">{label}</span>;
 }

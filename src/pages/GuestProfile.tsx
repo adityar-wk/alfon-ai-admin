@@ -7,7 +7,7 @@ import { SIDE_PANEL, SIDE_ROW, sideRowTone, SideSearch, SideFilterButton } from 
 import { GUESTS, type Guest } from "../data/guests";
 import { type ChatMsg } from "../components/GuestChat";
 import { DateChip, MarkLine, NeedPill, TickPill } from "../components/GuestIntel";
-import { dateLabel, setActionDone, setNeedStatus, useActionItems, useNeeds } from "../data/guestIntel";
+import { STAY_YEAR, dateLabel, setActionDone, setNeedStatus, useActionItems, useNeeds } from "../data/guestIntel";
 import { ActionItemsModal } from "../components/ActionItemsList";
 import { AnticipatedNeedsModal } from "../components/AnticipatedNeedsList";
 import { NewGuestModal, timeLabel } from "../components/NewGuestModal";
@@ -51,7 +51,7 @@ const EMMA: Profile = {
   notes: [
     {
       author: "John S. (Concierge)",
-      time: "May 24 10:15 AM",
+      time: "Dec 23 10:15 AM",
       text: "Guest requested private transfer for tomorrow 7AM. Booked and confirmed.",
     },
   ],
@@ -90,7 +90,7 @@ const RICH: Record<number, Profile> = {
       minibar: ["Sparkling water", "Roasted almonds"],
       newspaper: ["Economic Times"],
     },
-    notes: [{ author: "Sarah K. (Front Desk)", time: "May 23 04:20 PM", text: "Guest asked for an early check-in and extra towels. Front Desk is checking availability." }],
+    notes: [{ author: "Sarah K. (Front Desk)", time: "Dec 22 04:20 PM", text: "Guest asked for an early check-in and extra towels. Front Desk is checking availability." }],
     history: ["Feb 2025 · Room 1201 · 3 nights", "Nov 2024 · Room 905 · 5 nights", "Jun 2024 · Room 1205 · 4 nights"],
     previousStays: 4,
   },
@@ -107,7 +107,7 @@ const RICH: Record<number, Profile> = {
       minibar: ["Fresh juice", "Dry fruits"],
       newspaper: ["None"],
     },
-    notes: [{ author: "Priya N. (Guest Services)", time: "May 22 11:05 AM", text: "Guest confirmed dietary requirements over WhatsApp. Kitchen has been informed." }],
+    notes: [{ author: "Priya N. (Guest Services)", time: "Dec 21 11:05 AM", text: "Guest confirmed dietary requirements over WhatsApp. Kitchen has been informed." }],
     history: ["Dec 2024 · Room 812 · 5 nights", "Aug 2023 · Room 905 · 3 nights"],
     previousStays: 2,
   },
@@ -124,7 +124,7 @@ const RICH: Record<number, Profile> = {
       minibar: ["Still water", "Espresso pods"],
       newspaper: ["Wall Street Journal"],
     },
-    notes: [{ author: "John S. (Concierge)", time: "May 23 09:40 AM", text: "Guest mentioned a 9 AM meeting tomorrow. Suggested early breakfast; awaiting his confirmation." }],
+    notes: [{ author: "John S. (Concierge)", time: "Dec 22 09:40 AM", text: "Guest mentioned a 9 AM meeting tomorrow. Suggested early breakfast; awaiting his confirmation." }],
     history: ["Mar 2025 · Room 1103 · 4 nights", "Oct 2024 · Room 1103 · 6 nights", "Apr 2024 · Room 1002 · 3 nights"],
     previousStays: 3,
   },
@@ -141,7 +141,7 @@ const RICH: Record<number, Profile> = {
       minibar: ["Sparkling water", "Green tea"],
       newspaper: ["None"],
     },
-    notes: [{ author: "Sarah K. (Front Desk)", time: "May 23 04:20 PM", text: "Confirmed deluxe king for 2 nights. Guest requested a high floor and gluten-free breakfast." }],
+    notes: [{ author: "Sarah K. (Front Desk)", time: "Dec 22 04:20 PM", text: "Confirmed deluxe king for 2 nights. Guest requested a high floor and gluten-free breakfast." }],
     history: ["First stay"],
     previousStays: 0,
   },
@@ -158,7 +158,7 @@ const RICH: Record<number, Profile> = {
       minibar: ["Still water", "Energy drink"],
       newspaper: ["The Australian"],
     },
-    notes: [{ author: "Maria S. (Housekeeping)", time: "May 22 03:15 PM", text: "Guest asked for twin beds pushed apart and an extra desk lamp." }],
+    notes: [{ author: "Maria S. (Housekeeping)", time: "Dec 21 03:15 PM", text: "Guest asked for twin beds pushed apart and an extra desk lamp." }],
     history: ["Nov 2024 · Room 1008 · 4 nights"],
     previousStays: 1,
   },
@@ -175,7 +175,7 @@ const RICH: Record<number, Profile> = {
       minibar: ["Not yet captured"],
       newspaper: ["Not yet captured"],
     },
-    notes: [{ author: "Sarah K. (Front Desk)", time: "May 23 05:10 PM", text: "Reservation confirmed via OTA. No contact details beyond email on file." }],
+    notes: [{ author: "Sarah K. (Front Desk)", time: "Dec 22 05:10 PM", text: "Reservation confirmed via OTA. No contact details beyond email on file." }],
     history: ["First stay"],
     previousStays: 0,
   },
@@ -192,7 +192,7 @@ const RICH: Record<number, Profile> = {
       minibar: ["Not yet captured"],
       newspaper: ["Not yet captured"],
     },
-    notes: [{ author: "Sarah K. (Front Desk)", time: "May 23 05:30 PM", text: "Corporate rate applied. Invoice to be sent to the company after departure." }],
+    notes: [{ author: "Sarah K. (Front Desk)", time: "Dec 22 05:30 PM", text: "Corporate rate applied. Invoice to be sent to the company after departure." }],
     history: ["Sep 2024 · Room 704 · 2 nights"],
     previousStays: 1,
   },
@@ -229,7 +229,7 @@ export function buildProfile(g: Guest): Profile {
     notes: [
       {
         author: "Sarah K. (Front Desk)",
-        time: "May 23 04:20 PM",
+        time: "Dec 22 04:20 PM",
         text: `Confirmed ${g.roomType.toLowerCase()} for ${g.nights} nights. Guest requested a quiet floor.`,
       },
     ],
@@ -318,10 +318,10 @@ export function seedChat(g: Guest): ChatMsg[] {
   // the two pre-arrival messages behind Elena Rossi's Action Item and Anticipated Needs (Guest Intelligence Specification, section 08)
   if (g.id === 12)
     return [
-      { from: "guest", text: "Hi! We're coming from Milan with our 3-month-old. Could we have a baby cot in the room?", time: "May 24, 6:40 PM" },
-      { from: "ai", text: "Hello Ms. Rossi, thank you for letting us know. I have noted the baby cot request for your room and shared it with the Housekeeping team.", time: "May 24, 6:40 PM" },
-      { from: "guest", text: "Our flight lands at 14:00. By the way, I'm vegetarian.", time: "May 25, 8:15 AM" },
-      { from: "ai", text: "Thank you, Ms. Rossi. I have noted that you land at 14:00 and that you are vegetarian.", time: "May 25, 8:15 AM" },
+      { from: "guest", text: "Hi! We're coming from Milan with our 3-month-old. Could we have a baby cot in the room?", time: "Dec 22, 6:40 PM" },
+      { from: "ai", text: "Hello Ms. Rossi, thank you for letting us know. I have noted the baby cot request for your room and shared it with the Housekeeping team.", time: "Dec 22, 6:40 PM" },
+      { from: "guest", text: "Our flight lands at 14:00. By the way, I'm vegetarian.", time: "Dec 23, 8:15 AM" },
+      { from: "ai", text: "Thank you, Ms. Rossi. I have noted that you land at 14:00 and that you are vegetarian.", time: "Dec 23, 8:15 AM" },
     ];
   if (g.status === "Arriving") return [];
   if (g.id === 2)
@@ -514,8 +514,8 @@ export default function GuestProfile() {
                     {guest.roomType && <>{(guest.country || guest.room) && <span>·</span>} {guest.roomType}</>}
                   </div>
                   <div className="flex flex-wrap items-center gap-x-8 gap-y-2 text-[14px]">
-                    <span className="flex items-center gap-2"><Calendar className="h-3.5 w-3.5 text-ink-tertiary" /> <span className="text-ink-tertiary">Check-in</span> <span className="font-medium text-ink">{guest.from}, {guest.year ?? 2025}{guest.checkInTime && ` · ${timeLabel(guest.checkInTime)}`}</span></span>
-                    <span className="flex items-center gap-2"><Calendar className="h-3.5 w-3.5 text-ink-tertiary" /> <span className="text-ink-tertiary">Check-out</span> <span className="font-medium text-ink">{guest.to}, {guest.year ?? 2025}{guest.checkOutTime && ` · ${timeLabel(guest.checkOutTime)}`}</span></span>
+                    <span className="flex items-center gap-2"><Calendar className="h-3.5 w-3.5 text-ink-tertiary" /> <span className="text-ink-tertiary">Check-in</span> <span className="font-medium text-ink">{guest.from}, {guest.year ?? STAY_YEAR}{guest.checkInTime && ` · ${timeLabel(guest.checkInTime)}`}</span></span>
+                    <span className="flex items-center gap-2"><Calendar className="h-3.5 w-3.5 text-ink-tertiary" /> <span className="text-ink-tertiary">Check-out</span> <span className="font-medium text-ink">{guest.to}, {guest.year ?? STAY_YEAR}{guest.checkOutTime && ` · ${timeLabel(guest.checkOutTime)}`}</span></span>
                     <span className="flex items-center gap-2"><Hourglass className="h-3.5 w-3.5 text-ink-tertiary" /> <span className="text-ink-tertiary">Length of Stay</span> <span className="font-medium text-ink">{guest.nights} nights</span></span>
                     <span className="flex items-center gap-2"><History className="h-3.5 w-3.5 text-ink-tertiary" /> <span className="text-ink-tertiary">Previous Stays</span> <span className="font-medium text-ink">{p.previousStays}</span></span>
                   </div>
@@ -645,7 +645,7 @@ export default function GuestProfile() {
                     <div className="space-y-1.5">
                       {upcoming.map((u) => (
                         <Link key={u.id} to={`/guests/${u.id}`} className="block rounded-lg bg-subtle px-3 py-2 text-[14px] text-ink hover:bg-line/60">
-                          {u.from} to {u.to}, {u.year ?? 2025} · {u.nights} nights
+                          {u.from} to {u.to}, {u.year ?? STAY_YEAR} · {u.nights} nights
                           <span className="block text-[12px] text-ink-secondary">{[u.room && `Room ${u.room}`, u.roomType, u.booking].filter(Boolean).join(" · ")}</span>
                         </Link>
                       ))}
@@ -725,8 +725,8 @@ function EditGuestModal({ guest, onClose, onSave }: { guest: Guest; onClose: () 
         <Field label="Room"><Input value={f.room} onChange={set("room")} placeholder="Not assigned yet" /></Field>
         <Field label="Room type"><Input value={f.roomType} onChange={set("roomType")} /></Field>
         <Field label="Nights"><Input inputMode="numeric" value={f.nights} onChange={set("nights")} /></Field>
-        <Field label="Check-in"><Input value={f.from} onChange={set("from")} placeholder="May 14" /></Field>
-        <Field label="Check-out"><Input value={f.to} onChange={set("to")} placeholder="May 18" /></Field>
+        <Field label="Check-in"><Input value={f.from} onChange={set("from")} placeholder="Dec 23" /></Field>
+        <Field label="Check-out"><Input value={f.to} onChange={set("to")} placeholder="Dec 27" /></Field>
       </div>
     </Modal>
   );

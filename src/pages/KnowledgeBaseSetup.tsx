@@ -4,16 +4,17 @@ import { Topbar } from "../components/Topbar";
 import { SetupTabs } from "../components/SetupTabs";
 import { Page, Button } from "../components/ui";
 import { useGoNextStep } from "../data/onboarding";
+import { appNow } from "../appToday";
 
 type Item = { id: number; name: string; date: string; status: "Completed" | "Pending" };
 
 let nextId = 100;
 
 const SEED: Item[] = [
-  { id: 1, name: "Hotel Facilities Guide.pdf", date: "May 20", status: "Completed" },
-  { id: 2, name: "Restaurant Menus 2025.pdf", date: "May 18", status: "Completed" },
-  { id: 3, name: "Spa Services Brochure.pdf", date: "May 15", status: "Completed" },
-  { id: 4, name: "Local Attractions Guide.pdf", date: "May 24", status: "Pending" },
+  { id: 1, name: "Hotel Facilities Guide.pdf", date: "Dec 19", status: "Completed" },
+  { id: 2, name: "Restaurant Menus 2026.pdf", date: "Dec 17", status: "Completed" },
+  { id: 3, name: "Spa Services Brochure.pdf", date: "Dec 14", status: "Completed" },
+  { id: 4, name: "Local Attractions Guide.pdf", date: "Dec 23", status: "Pending" },
 ];
 
 const isDoc = (f: File) => /\.(pdf|csv)$/i.test(f.name) || f.type === "application/pdf" || f.type === "text/csv";
@@ -38,7 +39,7 @@ export default function KnowledgeBaseSetup() {
   const onFiles = (files: FileList | File[] | null) => {
     const picked = Array.from(files ?? []).filter(isDoc);
     if (!picked.length) return;
-    const date = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    const date = appNow().toLocaleDateString("en-US", { month: "short", day: "numeric" });
     setFileName(picked.map((f) => f.name).join(", "));
     setItems((it) => [
       ...picked.map((f) => ({

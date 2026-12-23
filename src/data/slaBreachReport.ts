@@ -10,6 +10,7 @@
  * Breach Duration: Completion Time minus SLA Target. For a task still open, how far past the target it is so far.
  * Assigned Staff shows "Unassigned" while nobody has accepted the task.
  */
+import { appNow } from "../appToday";
 export const SLA_BREACH_COLS = [
   "Date", "Time", "Room No", "Task", "Logged By", "Department", "Assigned Staff", "SLA Target", "Completion Time", "Breach Duration",
 ];
@@ -43,7 +44,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 /** rows built from today's date, with the ISO date of each row so the date filter can use it */
-export function slaBreachReportData(today = new Date()): { rows: string[][]; dates: string[] } {
+export function slaBreachReportData(today = appNow()): { rows: string[][]; dates: string[] } {
   const at = (n: number) => { const d = new Date(today); d.setDate(d.getDate() - n); return d; };
   const nice = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   const sorted = [...SEED].sort((a, b) => a.day - b.day || b.time.localeCompare(a.time)); // newest first

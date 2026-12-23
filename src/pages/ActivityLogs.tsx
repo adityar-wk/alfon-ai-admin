@@ -3,6 +3,7 @@ import { Search, Download, X } from "lucide-react";
 import { Topbar } from "../components/Topbar";
 import { Page, Button, Field, Input, Modal, Select } from "../components/ui";
 import { ACTIVITY_LOG, LOG_ACTIONS, inRange, isoDay, logCsv, logTime } from "../data/activityLog";
+import { appNow } from "../appToday";
 
 /** Hotel Admin: every change made in the hotel, newest first, with a CSV download by date range. */
 export default function ActivityLogs() {
@@ -36,7 +37,7 @@ export default function ActivityLogs() {
             </Select>
           </div>
           <div className="w-[160px] shrink-0">
-            <Input aria-label="Date" type="date" value={day} max={isoDay(new Date())} onChange={(e) => setDay(e.target.value)} />
+            <Input aria-label="Date" type="date" value={day} max={isoDay(appNow())} onChange={(e) => setDay(e.target.value)} />
           </div>
           <Button variant="outline" className="shrink-0" onClick={() => setDownloadOpen(true)}>
             <Download className="h-4 w-4" /> Download CSV
@@ -83,7 +84,7 @@ export default function ActivityLogs() {
 }
 
 function DownloadModal({ defaultDay, onClose }: { defaultDay: string; onClose: () => void }) {
-  const today = isoDay(new Date());
+  const today = isoDay(appNow());
   const weekAgo = isoDay(new Date(Date.now() - 6 * 86_400_000));
   const [from, setFrom] = useState(defaultDay || weekAgo);
   const [to, setTo] = useState(defaultDay || today);

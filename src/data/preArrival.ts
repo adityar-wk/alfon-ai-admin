@@ -1,3 +1,7 @@
+import { mdLabel, preDayDate } from "../appToday";
+
+/** the label for Pre-Arrival day n (24 is today) */
+const md = (n: number) => mdLabel(preDayDate(n));
 export type Tag = "Returning Guest" | "Loyalty";
 export type Eng = "Not Contacted" | "Awaiting Response" | "Engaged" | "Responded";
 export type Ready = "Ready" | "Awaiting Guest" | "Action Required" | "Not Contacted";
@@ -232,13 +236,13 @@ export const PRE_GUESTS: PreGuest[] = [
   mk(24, "Oscar Nilsson", "2003", "Junior Suite", 2, "tomorrow", "6:00 PM", "Awaiting Response", "Awaiting Guest", "6 hrs ago"),
 
   // ---- Upcoming 7 days (8) ----
-  mk(25, "Hannah Weber", null, "Deluxe King", 4, "week", "2:00 PM", "Awaiting Response", "Awaiting Guest", "1 day ago", { date: "May 26" }),
-  mk(26, "Marco Bianchi", null, "Suite", 3, "week", "3:00 PM", "Responded", "Action Required", "1 day ago", { date: "May 26", prefs: ["Late Arrival"], reqs: [["Airport Transfer", A]], lang: "English, Italian" }),
-  mk(27, "Zoe Turner", null, "Superior Twin", 2, "week", "1:00 PM", "Not Contacted", "Not Contacted", "—", { date: "May 27" }),
-  mk(28, "Carlos Ruiz", null, "Executive King", 5, "week", "4:00 PM", "Engaged", "Ready", "2 days ago", { date: "May 28", prefs: ["High Floor"], lang: "English, Spanish" }),
-  mk(29, "Nina Petrova", null, "Deluxe Room", 3, "week", "5:00 PM", "Awaiting Response", "Awaiting Guest", "2 days ago", { date: "May 28", tags: ["Loyalty"] }),
-  mk(30, "Yusuf Demir", null, "Junior Suite", 4, "week", "2:30 PM", "Not Contacted", "Not Contacted", "—", { date: "May 29", wa: false }),
-  mk(31, "Grace Lee", null, "Suite", 6, "week", "3:30 PM", "Responded", "Ready", "3 days ago", { date: "May 30", tags: ["Returning Guest"], prefs: ["Quiet Room", "Extra Pillow"] }),
-  mk(32, "Peter Novak", null, "Deluxe King", 2, "week", "6:00 PM", "Awaiting Response", "Awaiting Guest", "3 days ago", { date: "May 30" }),
+  mk(25, "Hannah Weber", null, "Deluxe King", 4, "week", "2:00 PM", "Awaiting Response", "Awaiting Guest", "1 day ago", { date: md(26) }),
+  mk(26, "Marco Bianchi", null, "Suite", 3, "week", "3:00 PM", "Responded", "Action Required", "1 day ago", { date: md(26), prefs: ["Late Arrival"], reqs: [["Airport Transfer", A]], lang: "English, Italian" }),
+  mk(27, "Zoe Turner", null, "Superior Twin", 2, "week", "1:00 PM", "Not Contacted", "Not Contacted", "—", { date: md(27) }),
+  mk(28, "Carlos Ruiz", null, "Executive King", 5, "week", "4:00 PM", "Engaged", "Ready", "2 days ago", { date: md(28), prefs: ["High Floor"], lang: "English, Spanish" }),
+  mk(29, "Nina Petrova", null, "Deluxe Room", 3, "week", "5:00 PM", "Awaiting Response", "Awaiting Guest", "2 days ago", { date: md(28), tags: ["Loyalty"] }),
+  mk(30, "Yusuf Demir", null, "Junior Suite", 4, "week", "2:30 PM", "Not Contacted", "Not Contacted", "—", { date: md(29), wa: false }),
+  mk(31, "Grace Lee", null, "Suite", 6, "week", "3:30 PM", "Responded", "Ready", "3 days ago", { date: md(30), tags: ["Returning Guest"], prefs: ["Quiet Room", "Extra Pillow"] }),
+  mk(32, "Peter Novak", null, "Deluxe King", 2, "week", "6:00 PM", "Awaiting Response", "Awaiting Guest", "3 days ago", { date: md(30) }),
 ];
 PRE_GUESTS.forEach((g) => { if (CHECKED_IN.has(g.id)) g.stay = "Checked in"; });

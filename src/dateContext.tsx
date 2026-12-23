@@ -1,7 +1,8 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 
-/** the fixed "today" this prototype's demo data is built around */
-export const APP_TODAY = new Date(2026, 8, 23);
+import { APP_TODAY } from "./appToday";
+
+export { APP_TODAY };
 
 const KEY = "alfon.selectedDate";
 

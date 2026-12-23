@@ -1,4 +1,5 @@
 export type Priority = "Critical" | "High" | "Medium" | "Low";
+import { appNow } from "../appToday";
 export type SlaKind = "overdue" | "due" | "left" | "met";
 export type Status = "Escalated" | "In Progress" | "Yet to Assign" | "Completed" | "Void";
 
@@ -134,17 +135,17 @@ export function assignTask(id: number, owner: string) {
 export type AuditEntry = { id: number; time: string; who: string; action: string; task: string; detail: string };
 
 export const AUDIT: AuditEntry[] = [
-  { id: 5, time: "May 8, 3:05 PM", who: "Daniel Reyes", action: "Support added", task: "Extra Towels", detail: "Lisa M. added to help" },
-  { id: 1, time: "May 8, 2:40 PM", who: "System", action: "Escalated", task: "AC Not Working", detail: "No resolution after 25 minutes → General Manager" },
-  { id: 2, time: "May 8, 1:12 PM", who: "Daniel Reyes", action: "Reassigned", task: "Plumbing Issue", detail: "Sarah K. → Mike R. (Engineering)" },
-  { id: 3, time: "May 7, 6:05 PM", who: "Daniel Reyes", action: "Override closed", task: "Late Checkout Request", detail: "Reason: guest checked out early, no action needed" },
-  { id: 4, time: "May 7, 11:20 AM", who: "Sophia Carter", action: "Priority changed", task: "Airport Pickup", detail: "Medium → High" },
+  { id: 5, time: "Dec 23, 3:05 PM", who: "Daniel Reyes", action: "Support added", task: "Extra Towels", detail: "Lisa M. added to help" },
+  { id: 1, time: "Dec 23, 2:40 PM", who: "System", action: "Escalated", task: "AC Not Working", detail: "No resolution after 25 minutes → General Manager" },
+  { id: 2, time: "Dec 23, 1:12 PM", who: "Daniel Reyes", action: "Reassigned", task: "Plumbing Issue", detail: "Sarah K. → Mike R. (Engineering)" },
+  { id: 3, time: "Dec 22, 6:05 PM", who: "Daniel Reyes", action: "Override closed", task: "Late Checkout Request", detail: "Reason: guest checked out early, no action needed" },
+  { id: 4, time: "Dec 22, 11:20 AM", who: "Sophia Carter", action: "Priority changed", task: "Airport Pickup", detail: "Medium → High" },
 ];
 
 let auditSeq = AUDIT.length;
 
 export function logAudit(who: string, action: string, task: string, detail: string) {
-  const now = new Date();
+  const now = appNow();
   const time = now.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + ", " + now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
   AUDIT.unshift({ id: ++auditSeq, time, who, action, task, detail });
 }

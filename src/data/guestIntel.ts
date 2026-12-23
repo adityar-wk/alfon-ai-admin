@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { GUESTS, type Guest } from "./guests";
+import { STAY_YEAR } from "../appToday";
 
 /**
  * Action Items and Anticipated Needs, as defined in the Guest Intelligence Specification (v1.1).
@@ -52,8 +53,8 @@ export type Need = {
 
 /* ---------- dates, all taken from the guest's reservation ---------- */
 
-/** the guest records hold check-in and check-out as "May 14"; the profile shows them as 2025 */
-const STAY_YEAR = 2025;
+/** the guest records hold check-in and check-out as "Dec 23"; the year comes from the app's today */
+export { STAY_YEAR };
 
 const addDays = (d: Date, n: number) => {
   const x = new Date(d);
@@ -65,13 +66,13 @@ export const checkOutOf = (g: Guest) => new Date(`${g.to}, ${STAY_YEAR}`);
 export const dayOf = (g: Guest, offset: number) => addDays(checkInOf(g), offset);
 
 export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-/** "May 14" */
+/** "December 23" */
 export const longDay = (d: Date) => d.toLocaleDateString("en-US", { month: "long", day: "numeric" });
 
-/** the date shown on a chip: "May 14", or "Whole stay" */
+/** the date shown on a chip: "December 23", or "Whole stay" */
 export const dateLabel = (g: Guest, when: number | "stay") => (when === "stay" ? "Whole stay" : longDay(dayOf(g, when)));
 
-/** "May 24, 10:20" */
+/** "December 23, 10:20" */
 export const createdLabel = (g: Guest, a: Pick<ActionItem, "createdDay" | "createdTime">) => `${longDay(dayOf(g, a.createdDay))}, ${a.createdTime}`;
 
 /** a sort key for the day an item is for */
@@ -84,7 +85,7 @@ export function onDay(g: Guest, when: number | "stay", iso: string): boolean {
   return isoDay(dayOf(g, when)) === iso;
 }
 
-/** "May 24, 10:20": when a tick was made, using the app's own date and the clock time now */
+/** "December 23, 10:20": when a tick was made, using the app's own date and the clock time now */
 export const nowStamp = (appDate: Date) => {
   const n = new Date();
   return `${longDay(appDate)}, ${String(n.getHours()).padStart(2, "0")}:${String(n.getMinutes()).padStart(2, "0")}`;

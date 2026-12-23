@@ -12,6 +12,7 @@
  * Marked By                      the staff member who marked it Done or Not needed, "-" while Pending
  * Completion Time                the date and time it was marked Done; "-" for Pending and Not needed
  */
+import { appNow } from "../appToday";
 export const GUEST_ACTION_COLS = [
   "Generated At", "Guest Name", "Room", "Flagged From", "Action Suggested by ALFON AI", "Department", "Status", "Marked By", "Completion Time",
 ];
@@ -46,7 +47,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 /** rows built from today's date; each row also carries the ISO date it was generated on so the date filter can use it */
-export function guestActionReportData(today = new Date()): { rows: string[][]; dates: string[] } {
+export function guestActionReportData(today = appNow()): { rows: string[][]; dates: string[] } {
   const at = (n: number) => { const d = new Date(today); d.setDate(d.getDate() - n); return d; };
   const nice = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   return {

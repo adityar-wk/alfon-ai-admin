@@ -33,6 +33,7 @@ import { NewChatFlow } from "../components/NewChatFlow";
 import type { ChatGuest, NewChatResult } from "../data/newChat";
 import { chatGuestsFor, chatStatusOf } from "./newChatGuests";
 import { StaffPicker, ReasonSheet, StatusTag, activeCount, atRiskCount, overdueCount, isOpen, isAtRisk, isOverdue } from "./parts";
+import { appNow } from "../appToday";
 
 type Screen = {
   name: "home" | "tasks" | "team" | "staffDetail" | "housekeeping" | "guests" | "guestDetail" | "guestProfile" | "detail" | "notifications" | "create" | "menu" | "analytics" | "reports" | "guestsRoster" | "notifSettings";
@@ -275,8 +276,8 @@ export function ManagerPrototype() {
   const [draft, setDraft] = useState("");
   const [aiDrafts, setAiDrafts] = useState<Record<string, string>>({});
   const [signedOut, setSignedOut] = useState(false);
-  const [reportFrom, setReportFrom] = useState(() => { const d = new Date(); d.setDate(d.getDate() - 6); return d.toISOString().slice(0, 10); });
-  const [reportTo, setReportTo] = useState(() => new Date().toISOString().slice(0, 10));
+  const [reportFrom, setReportFrom] = useState(() => { const d = appNow(); d.setDate(d.getDate() - 6); return d.toISOString().slice(0, 10); });
+  const [reportTo, setReportTo] = useState(() => appNow().toISOString().slice(0, 10));
   const [reportDept, setReportDept] = useState("All departments");
   const [editingDraft, setEditingDraft] = useState(false);
   // create task

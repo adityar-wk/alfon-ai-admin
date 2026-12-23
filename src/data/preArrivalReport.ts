@@ -14,6 +14,7 @@
  *
  * Sample rows. Departments are not shown, so the report is not narrowed by department.
  */
+import { appNow } from "../appToday";
 export const PRE_ARRIVAL_COLS = [
   "Arrival", "Guest Name", "Room", "Nights", "Origin", "Language", "Dietary & Allergies", "Minibar", "Room Set-up", "Special Requests",
 ];
@@ -42,7 +43,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 /** rows built from today's date, with the ISO arrival date of each row so the date filter can use it */
-export function preArrivalReportData(today = new Date()): { rows: string[][]; dates: string[] } {
+export function preArrivalReportData(today = appNow()): { rows: string[][]; dates: string[] } {
   const at = (n: number) => { const d = new Date(today); d.setDate(d.getDate() - n); return d; };
   const nice = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   return {

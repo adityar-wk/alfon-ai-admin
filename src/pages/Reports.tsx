@@ -36,6 +36,7 @@ import { useCompensationSettings } from "../data/compensation";
 import { COMPENSATION_REPORT_WIDTHS, compensationReportCols, compensationReportData } from "../data/compensationReport";
 import { TASK_REPORT_COLS, TASK_REPORT_WIDTHS, taskReportData } from "../data/taskReport";
 import { COMPLAINT_REPORT_COLS, COMPLAINT_REPORT_WIDTHS, complaintReportData } from "../data/complaintReport";
+import { appNow } from "../appToday";
 
 type Action = "view" | "generate" | "download";
 
@@ -153,7 +154,7 @@ const AUDIT_REPORT: Report = {
 const LABEL: Record<Action, string> = { view: "View Report", generate: "Generate", download: "Download" };
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const daysAgo = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
+const daysAgo = (n: number) => { const d = appNow(); d.setDate(d.getDate() - n); return iso(d); };
 const RANGE_PRESETS: { label: string; from: () => string; to: () => string }[] = [
   { label: "Today", from: () => daysAgo(0), to: () => daysAgo(0) },
   { label: "Last 7 days", from: () => daysAgo(6), to: () => daysAgo(0) },

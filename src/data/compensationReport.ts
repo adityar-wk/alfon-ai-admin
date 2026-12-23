@@ -1,4 +1,5 @@
 /** Rows for the Compensation Report: one row per compensation given on a complaint, newest first. */
+import { appNow } from "../appToday";
 
 /** the hotel's currency goes in the Amount heading only, so the rows show just the number */
 export const compensationReportCols = (currency: string) => [
@@ -28,7 +29,7 @@ const num = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 3 
  * currency is in the Amount heading. (The prototype does not convert amounts, see src/data/compensation.ts.)
  */
 export function compensationReportData(
-  currency: string, logged: LoggedComp[], today = new Date(),
+  currency: string, logged: LoggedComp[], today = appNow(),
 ): { cols: string[]; rows: string[][]; dates: string[] } {
   const at = (n: number) => { const d = new Date(today); d.setDate(d.getDate() - n); return d; };
   const nice = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });

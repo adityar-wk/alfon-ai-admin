@@ -3,6 +3,8 @@
  * Mock entries are generated once, counting back from the moment the app loads, so date filters always have data.
  */
 
+import { APP_TODAY } from "../appToday";
+
 export const LOG_ACTIONS = ["Created", "Updated", "Assigned", "Completed", "Escalated", "Cancelled", "Removed"] as const;
 export type LogAction = (typeof LOG_ACTIONS)[number];
 
@@ -39,8 +41,9 @@ const TEMPLATES: Template[] = [
 
 function build(count: number): LogEntry[] {
   const out: LogEntry[] = [];
-  let at = new Date();
-  at.setSeconds(0, 0);
+  const now = new Date();
+  let at = new Date(APP_TODAY);
+  at.setHours(now.getHours(), now.getMinutes(), 0, 0);
   let task = 2140;
   for (let i = 0; i < count; i++) {
     at = new Date(at.getTime() - (40 + Math.floor(rand() * 300)) * 60_000); // 40 min – 5h40 between entries

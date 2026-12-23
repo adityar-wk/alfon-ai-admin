@@ -38,6 +38,7 @@ import { BookingGuestModal, type BookingStay } from "../components/BookingGuestM
 import { roomList, timeLabel, type Person } from "../components/NewGuestModal";
 import { Button, Modal, Select, StatCard } from "../components/ui";
 import { GUESTS } from "../data/guests";
+import { APP_TODAY, STAY_YEAR, mdLabel, preDayDate, preDayNumber } from "../appToday";
 import { PRE_GUESTS, bookingOf, mk, type Stay, type PreGuest, type Ready, type ReqStatus } from "../data/preArrival";
 
 /* ---------- small pieces ---------- */
@@ -116,15 +117,15 @@ function arrivalLabel(g: PreGuest) {
 }
 
 function checkinDay(g: PreGuest) {
-  return g.day === "today" ? 24 : g.day === "tomorrow" ? 25 : parseInt(g.date.split(" ")[1], 10);
+  return g.day === "today" ? 24 : g.day === "tomorrow" ? 25 : preDayNumber(new Date(`${g.date}, ${STAY_YEAR}`));
 }
 
 function shortDay(day: number) {
-  return new Date(2025, 4, day).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return mdLabel(preDayDate(day));
 }
 
 function fmt(day: number) {
-  return new Date(2025, 4, day).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return preDayDate(day).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
 type Tab = "all" | "nc" | "aw" | "eng" | "ar" | "ready";
@@ -241,7 +242,10 @@ export default function PreArrival() {
   const roomTypes = useMemo(() => [...new Set(guests.map((g) => g.type))].sort(), [guests]);
   const activeFilterCount = Number(tab !== "all") + [filters.wa, filters.room].filter((v) => v !== "all").length;
 
-  const filterBadge = activeFilterCount + Number(dateOn);
+  // the page opens on today's arrivals, so today is the default and does not count as a filter
+  const dateChanged = !(dateOn && selDay === 24);
+  const filterBadge = activeFilterCount + Number(dateChanged);
+  const resetAll = () => { setFilters(NO_FILTERS); setTab("all"); setDateOn(true); setSelDay(24); setWeekStart(24); };
 
   const afterFilters = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -376,9 +380,9 @@ export default function PreArrival() {
                 </span>
               )}
             </button>
-            {(activeFilterCount > 0 || dateOn) && (
+            {(activeFilterCount > 0 || dateChanged) && (
               <button
-                onClick={() => { setFilters(NO_FILTERS); setTab("all"); setDateOn(false); }}
+                onClick={resetAll}
                 className="text-[13px] font-medium text-brand"
               >
                 Clear
@@ -409,7 +413,7 @@ export default function PreArrival() {
                 <FilterSelect label="Room type" value={filters.room} onChange={(v) => setFilters((f) => ({ ...f, room: v }))} options={[["all", "Any"], ...roomTypes.map((r) => [r, r] as [string, string])]} />
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-4 text-[13px] text-ink">
-                <button onClick={() => { setFilters(NO_FILTERS); setTab("all"); setDateOn(false); }} className="ml-auto text-[13px] font-medium text-brand">
+                <button onClick={resetAll} className="ml-auto text-[13px] font-medium text-brand">
                   Clear all
                 </button>
               </div>
@@ -561,16 +565,17 @@ function Kpi({
   return <StatCard icon={icon} label={label} value={value} foot={sub} footClass={subTone} onClick={onClick} />;
 }
 
-/** Day numbers count from 1 May 2025 (today is the 24th); 32 is 1 June. */
-const DAY0 = new Date(2025, 4, 1).getTime();
-const dayNumber = (d: Date) => Math.round((d.getTime() - DAY0) / 86400000) + 1;
+/** Day numbers count so that today is the 24th; the dates themselves come from the app's today. */
+const dayNumber = preDayNumber;
 
 export function ArrivalCalendar({ selDay, perDay, onPick }: { selDay: number | null; perDay: Record<number, number>; onPick: (d: number | null) => void }) {
   const [open, setOpen] = useState(false);
-  const [month, setMonth] = useState(() => (selDay ? new Date(2025, 4, selDay).getMonth() : 4));
-  const first = new Date(2025, month, 1);
-  const daysInMonth = new Date(2025, month + 1, 0).getDate();
-  const cells: (number | null)[] = [...Array(first.getDay()).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => dayNumber(new Date(2025, month, i + 1)))];
+  // months counted from the app's current month
+  const monthsFromNow = (d: Date) => (d.getFullYear() - APP_TODAY.getFullYear()) * 12 + d.getMonth() - APP_TODAY.getMonth();
+  const [month, setMonth] = useState(() => (selDay ? monthsFromNow(preDayDate(selDay)) : 0));
+  const first = new Date(APP_TODAY.getFullYear(), APP_TODAY.getMonth() + month, 1);
+  const daysInMonth = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  const cells: (number | null)[] = [...Array(first.getDay()).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => dayNumber(new Date(first.getFullYear(), first.getMonth(), i + 1)))];
   const label = selDay === null ? "All dates" : `${shortDay(selDay)}${selDay === 24 ? " (Today)" : selDay === 25 ? " (Tomorrow)" : ""}`;
 
   return (
@@ -619,7 +624,7 @@ export function ArrivalCalendar({ selDay, perDay, onPick }: { selDay: number | n
                   }`}
                   title={n ? `${n} arriving` : "No arrivals"}
                 >
-                  {new Date(DAY0 + (d - 1) * 86400000).getDate()}
+                  {preDayDate(d).getDate()}
                   {n > 0 && !on && <span className="absolute bottom-0.5 h-1 w-1 rounded-full bg-brand/60" />}
                 </button>
               );
@@ -670,8 +675,8 @@ function DateStrip({
   onToday: () => void;
 }) {
   const days = Array.from({ length: 7 }, (_, i) => weekStart + i);
-  const first = new Date(2025, 4, days[0]);
-  const last = new Date(2025, 4, days[6]);
+  const first = preDayDate(days[0]);
+  const last = preDayDate(days[6]);
   const monthLabel =
     first.getMonth() === last.getMonth()
       ? first.toLocaleDateString("en-US", { month: "short", year: "numeric" })
@@ -689,7 +694,7 @@ function DateStrip({
 
       <div className="flex gap-1">
         {days.map((d) => {
-          const date = new Date(2025, 4, d);
+          const date = preDayDate(d);
           const on = d === selDay;
           const n = perDay[d] ?? 0;
           const isToday = d === 24;
@@ -746,9 +751,8 @@ function KV({ label, children }: { label: string; children: React.ReactNode }) {
   );
 }
 
-const MAY1 = new Date(2025, 4, 1);
-const isoOfDay = (day: number) => { const d = new Date(2025, 4, day); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-const dayOfIso = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return Math.round((new Date(y, m - 1, d).getTime() - MAY1.getTime()) / 86400000) + 1; };
+const isoOfDay = (day: number) => { const d = preDayDate(day); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const dayOfIso = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return preDayNumber(new Date(y, m - 1, d)); };
 /** "2:00 PM" becomes "14:00" */
 const to24 = (t: string) => { const m = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(t.trim()); if (!m) return ""; const h = (parseInt(m[1], 10) % 12) + (m[3].toUpperCase() === "PM" ? 12 : 0); return `${String(h).padStart(2, "0")}:${m[2]}`; };
 const phoneParts = (phone?: string) => { const m = /^(\+\d+)\s+(.*)$/.exec(phone ?? ""); return m ? { code: m[1], number: m[2] } : { code: "+971", number: "" }; };
@@ -958,7 +962,7 @@ function GuestDrawer({
                 time: timeLabel(st.checkInTime), outTime: timeLabel(st.checkOutTime),
                 nights: Math.max(1, dayOfIso(st.checkOut) - d),
                 day: d === 24 ? "today" : d === 25 ? "tomorrow" : "week",
-                date: `May ${d}`,
+                date: mdLabel(preDayDate(d)),
               });
               onFlash("Booking updated");
             }

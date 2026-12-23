@@ -29,10 +29,10 @@ type Screen = { name: "steps" } | { name: "step"; id: number } | { name: "dept";
 type Doc = { id: number; name: string; date: string; status: "Completed" | "Pending"; body: string };
 
 const DOCS: Doc[] = [
-  { id: 1, name: "Hotel Facilities Guide.pdf", date: "May 20", status: "Completed", body: "Pool is open 7am–8pm. The gym is on level 2, and spa bookings go through guest services. Beach towels are at the pool desk." },
-  { id: 2, name: "Restaurant Menus 2025.pdf", date: "May 18", status: "Completed", body: "Breakfast 7–10:30. Lunch 12–3. Dinner 6–10:30. Room service runs until midnight. Halal and vegetarian options are marked on each menu." },
-  { id: 3, name: "Spa Services Brochure.pdf", date: "May 15", status: "Completed", body: "Massages from 60 minutes. The couples suite needs a day's notice. Treatments stop at 8pm." },
-  { id: 4, name: "Local Attractions Guide.pdf", date: "May 24", status: "Pending", body: "This document is still in review. It covers the old town, the marina, and airport transfer times." },
+  { id: 1, name: "Hotel Facilities Guide.pdf", date: "Dec 19", status: "Completed", body: "Pool is open 7am–8pm. The gym is on level 2, and spa bookings go through guest services. Beach towels are at the pool desk." },
+  { id: 2, name: "Restaurant Menus 2026.pdf", date: "Dec 17", status: "Completed", body: "Breakfast 7–10:30. Lunch 12–3. Dinner 6–10:30. Room service runs until midnight. Halal and vegetarian options are marked on each menu." },
+  { id: 3, name: "Spa Services Brochure.pdf", date: "Dec 14", status: "Completed", body: "Massages from 60 minutes. The couples suite needs a day's notice. Treatments stop at 8pm." },
+  { id: 4, name: "Local Attractions Guide.pdf", date: "Dec 23", status: "Pending", body: "This document is still in review. It covers the old town, the marina, and airport transfer times." },
 ];
 
 const ROOMS = [
