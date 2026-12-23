@@ -10,6 +10,7 @@ import {
   Filter,
   ChevronLeft,
   Upload,
+  Download,
   ChevronRight,
   Plus,
   FileText,
@@ -20,6 +21,7 @@ import {
   MoreHorizontal,
   X,
   CalendarDays,
+  UserPlus,
 } from "lucide-react";
 import { Topbar } from "../components/Topbar";
 import { GuestChat, type ChatMsg, type ChatMode, type MessageTemplate } from "../components/GuestChat";
@@ -32,8 +34,11 @@ const PRE_ARRIVAL_TEMPLATES: MessageTemplate[] = [
   { label: "Messaging consent", text: "Hi {name}, may we message you here with updates about your stay? Reply YES to opt in." },
 ];
 import { Drawer } from "../components/Drawer";
+import { BookingGuestModal, type BookingStay } from "../components/BookingGuestModal";
+import { roomList, timeLabel, type Person } from "../components/NewGuestModal";
 import { Button, Modal, Select, StatCard } from "../components/ui";
-import { PRE_GUESTS, mk, type PreGuest, type Ready, type ReqStatus } from "../data/preArrival";
+import { GUESTS } from "../data/guests";
+import { PRE_GUESTS, bookingOf, mk, type Stay, type PreGuest, type Ready, type ReqStatus } from "../data/preArrival";
 
 /* ---------- small pieces ---------- */
 
@@ -143,7 +148,7 @@ const NO_FILTERS: Filters = { wa: "all", room: "all" };
 
 export default function PreArrival() {
   const [guests, setGuests] = useState<PreGuest[]>(PRE_GUESTS);
-  const [dateOn, setDateOn] = useState(false);
+  const [dateOn, setDateOn] = useState(true);
   const [selDay, setSelDay] = useState(24);
   const [weekStart, setWeekStart] = useState(24);
   const [tab, setTab] = useState<Tab>("all");
@@ -191,14 +196,24 @@ export default function PreArrival() {
     flash(`Pre-arrival message sent to ${unsent.length} guests`);
   };
 
-  // arrival report: Name, Room Type, Nights (header row optional; only the first column is required)
+  // the arrival report template: the same columns the upload reads
+  const downloadTemplate = () => {
+    const csv = "Guest Name,Booking ID,Room Type,Nights\r\nEmma Davis,W-1024,Deluxe King,3\r\n";
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = "pre-arrival-template.csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  // arrival report: Name, Booking ID, Room Type, Nights (header row optional; only the first column is required)
   const importReport = async (file: File) => {
     const lines = (await file.text()).split(/\r?\n/).map((l) => l.split(",").map((c) => c.trim().replace(/^"|"$/g, ""))).filter((r) => r.some(Boolean));
     if (!lines.length) return flash("That file is empty");
     const head = lines[0].map((c) => c.toLowerCase());
-    const hasHeader = head.some((c) => /name|guest|room|night/.test(c));
+    const hasHeader = head.some((c) => /name|guest|booking|room|night/.test(c));
     const col = (re: RegExp, fallback: number) => { const i = head.findIndex((c) => re.test(c)); return hasHeader && i >= 0 ? i : fallback; };
-    const iName = col(/name|guest/, 0), iType = col(/room|type/, 1), iNights = col(/night/, 2);
+    const iName = col(/name|guest/, 0), iBooking = col(/booking|reservation/, -1), iType = col(/room|type/, 1), iNights = col(/night/, 2);
     const known = new Set(guests.map((g) => g.name.toLowerCase()));
     let id = Math.max(0, ...guests.map((g) => g.id));
     const fresh: PreGuest[] = [];
@@ -206,7 +221,9 @@ export default function PreArrival() {
       const name = r[iName];
       if (!name || known.has(name.toLowerCase())) continue;
       known.add(name.toLowerCase());
-      fresh.push(mk(++id, name, null, r[iType] || "Deluxe King", Math.max(1, parseInt(r[iNights], 10) || 2), "today", "3:00 PM", "Not Contacted", "Not Contacted", "—"));
+      const guest = mk(++id, name, null, r[iType] || "Deluxe King", Math.max(1, parseInt(r[iNights], 10) || 2), "today", "3:00 PM", "Not Contacted", "Not Contacted", "—");
+      if (iBooking >= 0 && r[iBooking]) guest.booking = r[iBooking];
+      fresh.push(guest);
     }
     if (!fresh.length) return flash("No new guests found in that file");
     setGuests((gs) => [...gs, ...fresh]);
@@ -230,7 +247,7 @@ export default function PreArrival() {
     const q = query.trim().toLowerCase();
     return dayGuests.filter(
       (g) =>
-        (!q || [g.name, g.room ?? "", g.type, `res-${100000 + g.id * 731}`].some((v) => v.toLowerCase().includes(q))) &&
+        (!q || [g.name, g.room ?? "", g.type, bookingOf(g)].some((v) => v.toLowerCase().includes(q))) &&
         (filters.wa === "all" || (filters.wa === "available") === g.wa) &&
         (filters.room === "all" || g.type === filters.room),
     );
@@ -293,6 +310,9 @@ export default function PreArrival() {
             <Button variant="brand-outline" disabled={!unsent.length} onClick={() => setConfirmSend(true)} className="disabled:opacity-40">
               <Send className="h-4 w-4" /> Send All Pre-Arrival Messages
             </Button>
+            <Button variant="outline" onClick={downloadTemplate}>
+              <Download className="h-4 w-4" /> Pre Arrival Template
+            </Button>
             <Button onClick={() => fileRef.current?.click()}>
               <Upload className="h-4 w-4" /> Upload Arrival Report
             </Button>
@@ -315,16 +335,16 @@ export default function PreArrival() {
           <Kpi
             icon={Send}
             label="Pre-Arrival Sent"
-            value={kpiSent}
-            sub={`${openRate}% open rate`}
+            value={kpiSent || "—"}
+            sub={kpiSent ? `${openRate}% open rate` : "—"}
             subTone="text-green-600"
             onClick={() => { setDateOn(false); setTab("all"); }}
           />
           <Kpi
             icon={FileText}
             label="Preferences Collected"
-            value={kpiPrefsCollected}
-            sub={`${responseRate}% response rate`}
+            value={kpiSent ? kpiPrefsCollected : "—"}
+            sub={kpiSent ? `${responseRate}% response rate` : "—"}
             subTone="text-green-600"
             onClick={() => { setDateOn(false); setTab("ready"); }}
           />
@@ -416,12 +436,13 @@ export default function PreArrival() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1280px] table-fixed text-left">
               <colgroup>
-                <col /><col /><col /><col /><col /><col />
+                <col /><col /><col /><col /><col /><col /><col />
                 <col className="w-16" />
               </colgroup>
               <thead>
                 <tr className="bg-[#F4F4F5] text-[12px] uppercase tracking-wide text-[#6B7280]">
                   <th className="py-3.5 pl-6 font-medium">Guest</th>
+                  <th className="py-3.5 pl-6 font-medium">Booking ID</th>
                   <th className="py-3.5 pl-6 font-medium">Stay</th>
                   <th className="py-3.5 pl-6 font-medium">Check-in time</th>
                   <th className="py-3.5 pl-6 font-medium">Engagement</th>
@@ -447,6 +468,7 @@ export default function PreArrival() {
                           </div>
                         </div>
                       </td>
+                      <td className="whitespace-nowrap py-3.5 pl-6 pr-3 text-[14px] text-ink">{bookingOf(g)}</td>
                       <td className="whitespace-nowrap py-3.5 pl-6 pr-3 text-[14px] text-ink-secondary">
                         {shortDay(checkinDay(g))} – {shortDay(checkinDay(g) + g.nights)}
                       </td>
@@ -468,7 +490,7 @@ export default function PreArrival() {
                 })}
                 {!rows.length && (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-[13px] text-ink-tertiary">
+                    <td colSpan={8} className="py-12 text-center text-[13px] text-ink-tertiary">
                       No guests match this view.
                     </td>
                   </tr>
@@ -508,6 +530,8 @@ export default function PreArrival() {
               g={selected}
               onClose={() => setSelectedId(null)}
               onPrefs={(prefs) => setGuests((gs) => gs.map((x) => (x.id === selected.id ? { ...x, prefs } : x)))}
+              onPatch={(patch) => setGuests((gs) => gs.map((x) => (x.id === selected.id ? { ...x, ...patch } : x)))}
+              onFlash={flash}
               onViewChat={() => navigate(`/guest-chats?name=${encodeURIComponent(selected.name)}&room=${selected.room ?? ""}`)}
             />
           </div>
@@ -529,7 +553,7 @@ function Kpi({
 }: {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
-  value: number;
+  value: React.ReactNode;
   sub?: string;
   subTone?: string;
   onClick: () => void;
@@ -722,14 +746,44 @@ function KV({ label, children }: { label: string; children: React.ReactNode }) {
   );
 }
 
+const MAY1 = new Date(2025, 4, 1);
+const isoOfDay = (day: number) => { const d = new Date(2025, 4, day); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const dayOfIso = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return Math.round((new Date(y, m - 1, d).getTime() - MAY1.getTime()) / 86400000) + 1; };
+/** "2:00 PM" becomes "14:00" */
+const to24 = (t: string) => { const m = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(t.trim()); if (!m) return ""; const h = (parseInt(m[1], 10) % 12) + (m[3].toUpperCase() === "PM" ? 12 : 0); return `${String(h).padStart(2, "0")}:${m[2]}`; };
+const phoneParts = (phone?: string) => { const m = /^(\+\d+)\s+(.*)$/.exec(phone ?? ""); return m ? { code: m[1], number: m[2] } : { code: "+971", number: "" }; };
+const personOf = (g: PreGuest): Person => {
+  const [first, ...rest] = g.name.split(" ");
+  return { title: g.title ?? "", first, last: rest.join(" "), email: g.email ?? "", nationality: g.nationality ?? "", gender: g.gender ?? "Not given" };
+};
+
 function GuestDrawer({
-  g, onClose, onPrefs, onViewChat,
+  g, onClose, onPrefs, onPatch, onViewChat, onFlash,
 }: {
   g: PreGuest;
   onClose: () => void;
   onPrefs: (prefs: string[]) => void;
+  onPatch: (patch: Partial<PreGuest>) => void;
   onViewChat: () => void;
+  onFlash: (m: string) => void;
 }) {
+  const [modal, setModal] = useState<"add" | "edit" | null>(null);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const stay: Stay = g.stay ?? "Confirmed";
+  const arrived = stay === "Checked in" || stay === "Checked out";
+  const STAY_BADGE: Record<Stay, string> = {
+    Confirmed: "bg-blue-50 text-blue-600",
+    "Checked in": "bg-green-50 text-green-700",
+    "Checked out": "bg-subtle text-ink-secondary",
+    Cancelled: "bg-red-50 text-red-600",
+  };
+  // Check In moves the guest to In-House: the journey completes and the guest's record on the Guests page changes with it
+  const checkIn = () => {
+    onPatch({ stay: "Checked in" });
+    const rec = GUESTS.find((x) => x.name === g.name);
+    if (rec) rec.status = "In House";
+    onFlash(`${g.name} checked in and moved to In-House`);
+  };
   const ci = checkinDay(g);
   const contacted = g.eng !== "Not Contacted";
   const opened = g.eng === "Engaged" || g.eng === "Responded";
@@ -746,8 +800,8 @@ function GuestDrawer({
     { title: "Pre-arrival message sent", sub: contacted ? `${shortDay(24)}, 09:00 AM` : "Not sent yet", done: contacted },
     { title: "Guest opened message", sub: opened ? `${shortDay(24)}, 11:23 AM` : "Pending", done: opened },
     { title: "Preferences collected", sub: prefsDone ? "Collected" : "Pending", done: prefsDone },
-    { title: "Guest arrives", sub: `${arrivalLabel(g)}, ${g.time}`, done: false },
-    { title: "Transfer to In-House", sub: "Pending front desk action", done: false },
+    { title: "Guest arrives", sub: `${arrivalLabel(g)}, ${g.time}`, done: arrived },
+    { title: "Transfer to In-House", sub: arrived ? "Checked in" : "Pending front desk action", done: arrived },
   ];
   return (
     <aside role="dialog" aria-label="Guest pre-arrival" className="flex w-[400px] shrink-0 flex-col border-l border-line bg-white">
@@ -757,11 +811,28 @@ function GuestDrawer({
           <div className="min-w-0 flex-1">
             <div className="text-[19px] font-bold leading-tight text-ink">{g.name}</div>
             <div className="mt-0.5 text-[13px] text-ink-secondary">{g.room ? `Room ${g.room}` : "Room not assigned"} · {g.type}</div>
+            <div className="mt-0.5 text-[12px] text-ink-tertiary">Booking ID {bookingOf(g)}</div>
           </div>
           <button onClick={onClose} aria-label="Close" className="rounded-md p-1 text-ink-tertiary hover:bg-subtle hover:text-ink"><X className="h-5 w-5" /></button>
         </div>
         <div className="mt-4 text-[14px] text-ink-secondary">
           {arrivalLabel(g)} {g.time} → {shortDay(ci + g.nights)} <span className="text-ink-tertiary">· {g.nights} nights</span>
+        </div>
+
+        <div className="mt-5 border-t border-line pt-5">
+          <div className="flex items-center justify-between">
+            <span className="text-[12px] font-semibold uppercase tracking-wide text-ink-tertiary">Stay status</span>
+            <span className={`rounded-full px-2.5 py-1 text-[12px] font-medium ${STAY_BADGE[stay]}`}>{stay}</span>
+          </div>
+          {stay === "Confirmed" && (
+            <div className="mt-3 grid grid-cols-2 gap-2.5">
+              <Button variant="outline" onClick={checkIn}>Check In</Button>
+              <Button variant="outline" onClick={() => setConfirmCancel(true)} className="!border-red-200 !text-red-600 hover:!bg-red-50">Cancel Booking</Button>
+            </div>
+          )}
+          {stay === "Checked in" && (
+            <Button variant="outline" className="mt-3 w-full" onClick={() => { onPatch({ stay: "Checked out" }); onFlash(`${g.name} checked out`); }}>Check Out</Button>
+          )}
         </div>
 
         <div className="mt-5 border-t border-line pt-5">
@@ -788,6 +859,23 @@ function GuestDrawer({
 
         <div className="mt-2 border-t border-line pt-5">
           <div className="mb-3 flex items-center justify-between">
+            <div className="text-[12px] font-semibold uppercase tracking-wide text-ink-tertiary">Guests on this booking</div>
+            <button onClick={() => setModal("add")} className="flex items-center gap-1.5 text-[13px] font-medium text-ink hover:text-brand">
+              <UserPlus className="h-4 w-4" /> Add Guest
+            </button>
+          </div>
+          <ul className="mb-5 divide-y divide-line/60 text-[14px]">
+            {[{ name: [g.title, g.name].filter(Boolean).join(" "), tag: "Main guest" }, ...(g.others ?? []).map((o) => ({ name: [o.title, o.name].filter(Boolean).join(" "), tag: "Guest" }))].map((x, i) => (
+              <li key={i} className="flex items-center justify-between py-2">
+                <span className="text-ink">{x.name}</span>
+                <span className="text-[12px] text-ink-tertiary">{x.tag}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="border-t border-line pt-5">
+          <div className="mb-3 flex items-center justify-between">
             <div className="text-[12px] font-semibold uppercase tracking-wide text-ink-tertiary">Preferences collected</div>
             <button onClick={() => { setEditPrefs((e) => !e); setNewPref(""); }} className="text-[13px] font-medium text-brand hover:underline">
               {editPrefs ? "Done" : "Edit"}
@@ -808,7 +896,7 @@ function GuestDrawer({
             </div>
           ) : (
             <div className="flex items-center gap-2 text-[14px] text-ink-secondary">
-              <span className="h-2 w-2 rounded-full bg-brand/60" /> {prefsDone ? "No preferences yet" : "Awaiting guest response"}
+              <span className="h-2 w-2 rounded-full bg-brand/60" /> No preferences yet
             </div>
           )}
           {editPrefs && (
@@ -826,9 +914,58 @@ function GuestDrawer({
           )}
         </div>
       </div>
-      <div className="shrink-0 border-t border-line p-5">
+      <div className="flex shrink-0 flex-col gap-2.5 border-t border-line p-5">
+        <Button variant="outline" className="w-full" onClick={() => setModal("edit")}>
+          <Pencil className="h-4 w-4" /> Edit Booking
+        </Button>
         <Button className="w-full" onClick={onViewChat}>View Conversation</Button>
       </div>
+      {confirmCancel && (
+        <Modal
+          title="Cancel this booking?"
+          onClose={() => setConfirmCancel(false)}
+          footer={
+            <>
+              <Button variant="outline" onClick={() => setConfirmCancel(false)}>Keep Booking</Button>
+              <Button tone="bg-red-600" onClick={() => { onPatch({ stay: "Cancelled" }); setConfirmCancel(false); onFlash(`Booking ${bookingOf(g)} cancelled`); }}>Cancel Booking</Button>
+            </>
+          }
+        >
+          <p className="text-[13px] leading-relaxed text-ink-secondary">Booking {bookingOf(g)} for {g.name} will be marked as cancelled.</p>
+        </Modal>
+      )}
+      {modal && (
+        <BookingGuestModal
+          mode={modal}
+          booking={bookingOf(g)}
+          person={modal === "edit" ? personOf(g) : { title: "", first: "", last: "", email: "", nationality: "", gender: "Not given" }}
+          phone={modal === "edit" ? phoneParts(g.phone) : { code: "+971", number: "" }}
+          stay={{ room: g.room ?? "", checkIn: isoOfDay(ci), checkInTime: to24(g.time), checkOut: isoOfDay(ci + g.nights), checkOutTime: to24(g.outTime ?? "12:00 PM") }}
+          onClose={() => setModal(null)}
+          onSave={(p, ph, st: BookingStay) => {
+            const phone = `${ph.code} ${ph.number.trim()}`;
+            const name = `${p.first.trim()} ${p.last.trim()}`;
+            if (modal === "add") {
+              onPatch({ others: [...(g.others ?? []), { name, title: p.title.trim() || undefined, email: p.email.trim() || undefined, nationality: p.nationality.trim() || undefined, gender: p.gender === "Not given" ? undefined : p.gender, phone }] });
+              onFlash(`${name} added to booking ${bookingOf(g)}`);
+            } else {
+              const d = dayOfIso(st.checkIn);
+              onPatch({
+                name, title: p.title.trim() || undefined, email: p.email.trim() || undefined, nationality: p.nationality.trim() || undefined,
+                gender: p.gender === "Not given" ? undefined : p.gender, phone,
+                room: st.room || null,
+                type: roomList().find((r) => r.room === st.room)?.roomType || g.type,
+                time: timeLabel(st.checkInTime), outTime: timeLabel(st.checkOutTime),
+                nights: Math.max(1, dayOfIso(st.checkOut) - d),
+                day: d === 24 ? "today" : d === 25 ? "tomorrow" : "week",
+                date: `May ${d}`,
+              });
+              onFlash("Booking updated");
+            }
+            setModal(null);
+          }}
+        />
+      )}
     </aside>
   );
 }

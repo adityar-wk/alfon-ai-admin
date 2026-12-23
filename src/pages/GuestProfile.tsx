@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { Search, User, Lightbulb, ClipboardList, BedDouble, UtensilsCrossed, Target, MessageCircle, AlarmClock, Thermometer, Wine, Newspaper, Calendar, Hourglass, History, Check, Pencil, Plus } from "lucide-react";
 import { Topbar } from "../components/Topbar";
 import { Card, Badge, Modal, Button, Field, Input, Select, RoomNo } from "../components/ui";
@@ -10,6 +10,7 @@ import { DateChip, MarkLine, NeedPill, TickPill } from "../components/GuestIntel
 import { dateLabel, setActionDone, setNeedStatus, useActionItems, useNeeds } from "../data/guestIntel";
 import { ActionItemsModal } from "../components/ActionItemsList";
 import { AnticipatedNeedsModal } from "../components/AnticipatedNeedsList";
+import { NewGuestModal, timeLabel } from "../components/NewGuestModal";
 import { usePersona } from "../persona";
 import { useSelectedDate } from "../dateContext";
 
@@ -214,7 +215,7 @@ export function buildProfile(g: Guest): Profile {
   if (RICH[g.id]) return RICH[g.id];
   const business = g.type === "Business";
   return {
-    summary: `${g.type} guest from ${g.country}, staying ${g.nights} nights.`,
+    summary: `${g.type} guest${g.country ? ` from ${g.country}` : ""}, staying ${g.nights} nights.`,
     prefs: {
       room: pick(["High floor", "Quiet room", "Extra pillows", "Firm pillow", "Blackout curtains", "Near elevator"], g.id, 3),
       dietary: [g.id % 2 ? "No dietary restrictions" : "Vegetarian"],
@@ -257,6 +258,7 @@ const COUNTRY_CODE: Record<string, string> = {
 const countryCode = (country: string) => COUNTRY_CODE[country] ?? country.slice(0, 2).toUpperCase();
 
 function CountryCode({ country }: { country: string }) {
+  if (!country) return null;
   return (
     <span className="inline-flex h-[18px] shrink-0 items-center justify-center rounded bg-subtle px-1.5 text-[10px] font-semibold tracking-wide text-ink-secondary">
       {countryCode(country)}
@@ -451,6 +453,8 @@ export default function GuestProfile() {
   const [draft, setDraft] = useState("");
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const [editOpen, setEditOpen] = useState(false);
+  const [newOpen, setNewOpen] = useState(false);
+  const navigate = useNavigate();
   const [editingPrefs, setEditingPrefs] = useState(false);
   const [prefTextOverride, setPrefTextOverride] = useState<Record<number, Partial<Record<keyof Prefs, string>>>>({});
   const [, refresh] = useState(0);
@@ -471,6 +475,8 @@ export default function GuestProfile() {
   const actions = allActions.filter((a) => a.guestId === guest.id);
   const needs = allNeeds.filter((n) => n.guestId === guest.id);
   const summary = summaryOverride[guest.id] ?? p.summary;
+  // other bookings on file for the same guest (same phone or email) that have not started yet
+  const upcoming = GUESTS.filter((g) => g.id !== guest.id && g.status === "Arriving" && g.contact === guest.contact);
 
   const addNote = () => {
     if (!draft.trim()) return;
@@ -480,7 +486,7 @@ export default function GuestProfile() {
 
   return (
     <>
-      <Topbar title="Guests" />
+      <Topbar title="Guests" onNewGuest={() => setNewOpen(true)} />
       <div className="flex min-h-0 flex-1 gap-5 bg-page p-6">
         <GuestList activeId={guest.id} />
 
@@ -503,11 +509,13 @@ export default function GuestProfile() {
                     <Badge tone={guest.status === "In House" ? "success" : guest.status === "Arriving" ? "warning" : "neutral"}>{STATUS_LABEL[guest.status]}</Badge>
                   </div>
                   <div className="mb-4 flex flex-wrap items-center gap-x-2 text-[14px] text-ink-secondary">
-                    <CountryCode country={guest.country} /> {guest.country} {guest.room && <><span>·</span> <RoomNo room={guest.room} /></>} <span>·</span> {guest.roomType}
+                    {guest.country && <><CountryCode country={guest.country} /> {guest.country}</>}
+                    {guest.room && <>{guest.country && <span>·</span>} <RoomNo room={guest.room} /></>}
+                    {guest.roomType && <>{(guest.country || guest.room) && <span>·</span>} {guest.roomType}</>}
                   </div>
                   <div className="flex flex-wrap items-center gap-x-8 gap-y-2 text-[14px]">
-                    <span className="flex items-center gap-2"><Calendar className="h-3.5 w-3.5 text-ink-tertiary" /> <span className="text-ink-tertiary">Check-in</span> <span className="font-medium text-ink">{guest.from}, 2025</span></span>
-                    <span className="flex items-center gap-2"><Calendar className="h-3.5 w-3.5 text-ink-tertiary" /> <span className="text-ink-tertiary">Check-out</span> <span className="font-medium text-ink">{guest.to}, 2025</span></span>
+                    <span className="flex items-center gap-2"><Calendar className="h-3.5 w-3.5 text-ink-tertiary" /> <span className="text-ink-tertiary">Check-in</span> <span className="font-medium text-ink">{guest.from}, {guest.year ?? 2025}{guest.checkInTime && ` · ${timeLabel(guest.checkInTime)}`}</span></span>
+                    <span className="flex items-center gap-2"><Calendar className="h-3.5 w-3.5 text-ink-tertiary" /> <span className="text-ink-tertiary">Check-out</span> <span className="font-medium text-ink">{guest.to}, {guest.year ?? 2025}{guest.checkOutTime && ` · ${timeLabel(guest.checkOutTime)}`}</span></span>
                     <span className="flex items-center gap-2"><Hourglass className="h-3.5 w-3.5 text-ink-tertiary" /> <span className="text-ink-tertiary">Length of Stay</span> <span className="font-medium text-ink">{guest.nights} nights</span></span>
                     <span className="flex items-center gap-2"><History className="h-3.5 w-3.5 text-ink-tertiary" /> <span className="text-ink-tertiary">Previous Stays</span> <span className="font-medium text-ink">{p.previousStays}</span></span>
                   </div>
@@ -630,11 +638,34 @@ export default function GuestProfile() {
                     Add Note
                   </button>
                 </Card>
+
+                <Card className="p-6">
+                  <div className="mb-3 text-[12px] font-semibold uppercase tracking-wide text-ink-tertiary">Upcoming Stays</div>
+                  {upcoming.length ? (
+                    <div className="space-y-1.5">
+                      {upcoming.map((u) => (
+                        <Link key={u.id} to={`/guests/${u.id}`} className="block rounded-lg bg-subtle px-3 py-2 text-[14px] text-ink hover:bg-line/60">
+                          {u.from} to {u.to}, {u.year ?? 2025} · {u.nights} nights
+                          <span className="block text-[12px] text-ink-secondary">{[u.room && `Room ${u.room}`, u.roomType, u.booking].filter(Boolean).join(" · ")}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-[14px] text-ink-secondary">No other upcoming stays.</p>
+                  )}
+                </Card>
               </div>
             </div>
           </div>
         </div>
       </div>
+      {newOpen && (
+        <NewGuestModal
+          today={today}
+          onClose={() => setNewOpen(false)}
+          onAdd={(g) => { GUESTS.push(g); setNewOpen(false); navigate(`/guests/${g.id}`); }}
+        />
+      )}
       {listOpen === "actions" && <ActionItemsModal guestId={guest.id} onClose={() => setListOpen(null)} />}
       {listOpen === "needs" && <AnticipatedNeedsModal guestId={guest.id} onClose={() => setListOpen(null)} />}
       {editOpen && (

@@ -1,4 +1,4 @@
-import { ArrowLeft, MessageSquare, Plus } from "lucide-react";
+import { ArrowLeft, MessageSquare, Plus, UserPlus } from "lucide-react";
 import { NotificationBell } from "./Notifications";
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -9,15 +9,21 @@ import { GlobalSearch } from "./GlobalSearch";
 import { usePersona } from "../persona";
 
 /** shows which day's data you're viewing (informational only) + a shortcut to start a guest chat; shown on every screen except where told not to. "New Task" only joins it on the Tasks page. */
-function QuickActions({ newTask = false }: { newTask?: boolean }) {
+function QuickActions({ newTask = false, onNewGuest }: { newTask?: boolean; onNewGuest?: () => void }) {
   const navigate = useNavigate();
   const { date } = useSelectedDate();
   return (
     <div className="flex items-center gap-3">
       <DatePicker date={date} />
-      <Button onClick={() => navigate("/guest-chats?new=1")}>
-        <MessageSquare className="h-4 w-4" /> New Chat
-      </Button>
+      {onNewGuest ? (
+        <Button onClick={onNewGuest}>
+          <UserPlus className="h-4 w-4" /> New Guest
+        </Button>
+      ) : (
+        <Button onClick={() => navigate("/guest-chats?new=1")}>
+          <MessageSquare className="h-4 w-4" /> New Chat
+        </Button>
+      )}
       {newTask && (
         <Button onClick={() => navigate("/tasks?new=1")}>
           <Plus className="h-4 w-4" /> Create task
@@ -43,6 +49,7 @@ export function Topbar({
   backTo,
   hideQuickActions = false,
   newTask = false,
+  onNewGuest,
 }: {
   title: string;
   subtitle?: string;
@@ -53,6 +60,8 @@ export function Topbar({
   hideQuickActions?: boolean;
   /** also show "New Task" next to New Chat — the Tasks page only */
   newTask?: boolean;
+  /** the Guests page: "New Guest" takes the place of "New Chat" */
+  onNewGuest?: () => void;
 }) {
   const { persona } = usePersona();
   return (
@@ -81,7 +90,7 @@ export function Topbar({
       ) : null}
       <div className="ml-auto flex shrink-0 items-center gap-3">
         {actions}
-        {!hideQuickActions && <QuickActions newTask={newTask} />}
+        {!hideQuickActions && <QuickActions newTask={newTask} onNewGuest={onNewGuest} />}
         <DefaultTopbarActions />
       </div>
     </header>

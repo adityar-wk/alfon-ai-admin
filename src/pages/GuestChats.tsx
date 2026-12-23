@@ -30,8 +30,10 @@ const chip = (status: Guest["status"]) => ({ text: STAGE_OF[status], cls: STAGE_
 
 const ORPHAN_ID = 1000;
 const hasComplaint = (name: string) => TASKS.some((t) => t.guest === name && t.tag === "Complaint" && t.status !== "Completed" && t.status !== "Void");
-const CHAT_FILTERS = ["All", "Pre-Arrival", "In-House", "Checked Out"] as const;
-const chatFilterOf = (status: Guest["status"]) => STAGE_OF[status];
+const CHAT_FILTERS = ["All", "Pre arrival", "In-House", "Checked out", "Complaints"] as const;
+const FILTER_STAGE: Record<string, (typeof STAGE_OF)[Guest["status"]]> = { "Pre arrival": "Pre-Arrival", "In-House": "In-House", "Checked out": "Checked Out" };
+/** Complaints shows every guest with an open complaint, whatever their stay stage */
+const matchesFilter = (g: Guest, f: (typeof CHAT_FILTERS)[number]) => f === "All" || (f === "Complaints" ? hasComplaint(g.name) : STAGE_OF[g.status] === FILTER_STAGE[f]);
 
 const clock = (mins: number) => `${Math.floor(mins / 60) % 12 || 12}:${String(mins % 60).padStart(2, "0")} ${mins < 720 ? "AM" : "PM"}`;
 
@@ -119,7 +121,7 @@ export default function GuestChats() {
 
   const list = GUESTS.filter((g) => {
     const q = query.trim().toLowerCase();
-    return (filter === "All" || chatFilterOf(g.status) === filter) && (!q || `${g.name} ${g.room}`.toLowerCase().includes(q));
+    return matchesFilter(g, filter) && (!q || `${g.name} ${g.room}`.toLowerCase().includes(q));
   });
   const guest = GUESTS.find((g) => g.id === selectedId) ?? GUESTS[0];
   const p = buildProfile(guest);

@@ -1,6 +1,7 @@
 export type Tag = "Returning Guest" | "Loyalty";
 export type Eng = "Not Contacted" | "Awaiting Response" | "Engaged" | "Responded";
 export type Ready = "Ready" | "Awaiting Guest" | "Action Required" | "Not Contacted";
+export type Stay = "Confirmed" | "Checked in" | "Checked out" | "Cancelled";
 export type Day = "today" | "tomorrow" | "week";
 export type ReqStatus = "Confirmed" | "Awaiting Hotel Confirmation" | "Captured" | "None";
 
@@ -34,7 +35,24 @@ export type PreGuest = {
   brief: string;
   recommend: string;
   convo: Msg[];
+  /** booking number from the arrival report; guests without one show the generated reservation number */
+  booking?: string;
+  title?: string;
+  email?: string;
+  nationality?: string;
+  gender?: string;
+  /** WhatsApp number, "+971 50 123 4567" */
+  phone?: string;
+  /** check-out time of the stay, "12:00 PM" */
+  outTime?: string;
+  /** where the stay is now; a booking is Confirmed until the guest is checked in */
+  stay?: Stay;
+  /** other people on the same booking (the guest above is the main guest) */
+  others?: { name: string; title?: string; email?: string; nationality?: string; gender?: string; phone?: string }[];
 };
+
+/** the booking number shown in the Booking ID column */
+export const bookingOf = (g: Pick<PreGuest, "id" | "booking">) => g.booking ?? `RES-${100000 + g.id * 731}`;
 
 const TINTS = ["bg-brand-tint text-brand"];
 
@@ -137,10 +155,14 @@ export function mk(
     brief,
     recommend,
     convo,
+    phone: `+971 50 ${String(1000000 + id * 7919).slice(-7).replace(/(\d{3})(\d{4})/, "$1 $2")}`,
   };
 }
 
 const A = "Awaiting Hotel Confirmation" as const;
+
+/** guests who have already arrived, so the demo shows a checked-in stay */
+const CHECKED_IN = new Set([2, 10]);
 
 export const PRE_GUESTS: PreGuest[] = [
   // ---- Today (18) ----
@@ -219,3 +241,4 @@ export const PRE_GUESTS: PreGuest[] = [
   mk(31, "Grace Lee", null, "Suite", 6, "week", "3:30 PM", "Responded", "Ready", "3 days ago", { date: "May 30", tags: ["Returning Guest"], prefs: ["Quiet Room", "Extra Pillow"] }),
   mk(32, "Peter Novak", null, "Deluxe King", 2, "week", "6:00 PM", "Awaiting Response", "Awaiting Guest", "3 days ago", { date: "May 30" }),
 ];
+PRE_GUESTS.forEach((g) => { if (CHECKED_IN.has(g.id)) g.stay = "Checked in"; });

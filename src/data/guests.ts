@@ -14,6 +14,16 @@ export type Guest = {
   last: string | null;
   msgs?: number;
   tint: string;
+  /** booking number from the PMS; secondary guests share the booking of the guest who booked */
+  booking?: string;
+  title?: string;
+  email?: string;
+  gender?: string;
+  /** the records below hold "May 14"; guests added from the form carry their own year and times */
+  year?: number;
+  checkInTime?: string;
+  checkOutTime?: string;
+  secondary?: boolean;
 };
 
 export const GUESTS: Guest[] = [
@@ -30,3 +40,6 @@ export const GUESTS: Guest[] = [
   { id: 10, name: "Liam Anderson", initials: "LA", contact: "+1 212 555 0121", room: "2104", roomType: "Deluxe Suite", from: "May 13", to: "May 18", nights: 5, country: "United Kingdom", status: "Checked Out", type: "Business", last: "May 18, 08:40 AM", tint: "bg-subtle text-ink-secondary" },
   { id: 11, name: "Ava Thompson", initials: "AT", contact: "ava.thompson@email.com", room: "2501", roomType: "Junior Suite", from: "May 18", to: "May 23", nights: 5, country: "Canada", status: "Checked Out", type: "Leisure", last: "May 23, 10:05 AM", tint: "bg-subtle text-ink-secondary" },
 ];
+
+// every guest on file has a booking number; the New Guest form uses it to find the booking for a secondary guest
+GUESTS.forEach((g) => { g.booking ??= `W-${1000 + g.id}`; });
