@@ -35,7 +35,7 @@ import { GUEST_SATISFACTION_COLS, GUEST_SATISFACTION_WIDTHS, guestSatisfactionDa
 import { useCompensationSettings } from "../data/compensation";
 import { COMPENSATION_REPORT_WIDTHS, compensationReportCols, compensationReportData } from "../data/compensationReport";
 import { TASK_REPORT_COLS, TASK_REPORT_WIDTHS, taskReportData } from "../data/taskReport";
-import { COMPLAINT_REPORT_COLS, COMPLAINT_REPORT_MULTILINE, COMPLAINT_REPORT_WIDTHS, complaintReportData } from "../data/complaintReport";
+import { complaintReportCols, COMPLAINT_REPORT_MULTILINE, COMPLAINT_REPORT_WIDTHS, complaintReportData } from "../data/complaintReport";
 import { appNow } from "../appToday";
 
 type Action = "view" | "generate" | "download";
@@ -103,7 +103,7 @@ const REPORTS: Report[] = [
   {
     key: "complaint", title: "Complaint Report", icon: AlertTriangle, action: "generate",
     desc: "Every guest complaint with its detail, the notes logged on it, who completed it, when, and any compensation given.",
-    cols: COMPLAINT_REPORT_COLS, widths: COMPLAINT_REPORT_WIDTHS, nowrap: true, multiline: COMPLAINT_REPORT_MULTILINE, preview: PREVIEW_ROWS,
+    cols: complaintReportCols("USD"), widths: COMPLAINT_REPORT_WIDTHS, nowrap: true, multiline: COMPLAINT_REPORT_MULTILINE, preview: PREVIEW_ROWS,
     rows: [], // one row per complaint, built when the report opens
   },
   {
@@ -226,7 +226,7 @@ export default function Reports() {
     if (r.key === "prearrival") r = { ...r, ...preArrivalReportData() };
     if (r.key === "language") r = { ...r, rows: languageRows() };
     if (r.key === "response") r = { ...r, rows: responseDeptRows(ALL_DEPTS) };
-    if (r.key === "complaint") r = { ...r, ...complaintReportData() };
+    if (r.key === "complaint") r = { ...r, ...complaintReportData(hotelCurrency) };
     if (r.key === "satisfaction") r = { ...r, ...guestSatisfactionData() };
     if (r.key === "compensation") {
       const logged = TASKS.flatMap((t) =>
@@ -454,7 +454,7 @@ function ReportTable({ r, totalRow }: { r: Report; totalRow?: boolean }) {
           {r.rows.map((row, i) => (
             <tr key={i} className={`border-b border-line/50 last:border-0 ${totalRow && i === r.rows.length - 1 ? "bg-subtle/60 font-semibold" : ""}`}>
               {row.map((c, j) => (
-                <td key={j} className={`${fit ? "py-3 pl-3 pr-1.5 align-top" : dense ? "py-3 pl-4 pr-2" : "py-3.5 pl-6 pr-3"} ${fit ? (r.multiline!.includes(r.cols[j]) ? "min-w-[200px] whitespace-pre-line" : FIT_NOWRAP.includes(r.cols[j]) ? "whitespace-nowrap" : "") : r.nowrap || r.cols[j] === "Department" || r.cols[j] === "Reservation" || (r.cols.length >= 7 && !r.wrap) ? "whitespace-nowrap" : r.wrap && ["Amount", "Status", "Date", "Time", "Room No", "SLA Status", "Completion Time", "Arrival", "Room", "Nights", "Generated At", "Marked By"].includes(r.cols[j]) ? "whitespace-nowrap" : ""}`}>
+                <td key={j} className={`${fit ? "py-3 pl-3 pr-1.5 align-top" : dense ? "py-3 pl-4 pr-2" : "py-3.5 pl-6 pr-3"} ${fit ? (r.multiline!.includes(r.cols[j]) ? "min-w-[200px] whitespace-pre-line" : FIT_NOWRAP.some((n) => r.cols[j].startsWith(n)) ? "whitespace-nowrap" : "") : r.nowrap || r.cols[j] === "Department" || r.cols[j] === "Reservation" || (r.cols.length >= 7 && !r.wrap) ? "whitespace-nowrap" : r.wrap && ["Amount", "Status", "Date", "Time", "Room No", "SLA Status", "Completion Time", "Arrival", "Room", "Nights", "Generated At", "Marked By"].includes(r.cols[j]) ? "whitespace-nowrap" : ""}`}>
                   {r.cols[j] === "Status" ? (
                     <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium ${STATUS_PILL[c.toLowerCase()] ?? "bg-amber-50 text-amber-700"}`}>{c}</span>
                   ) : r.cols[j] === "SLA Status" && SLA_PILL[c] ? (
