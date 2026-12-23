@@ -22,15 +22,18 @@ const fitPdf = (s: string, width: number, size: number) => {
 /** break text into lines that fit a column width (at most 4 lines; the last one is cut with ... if the text is longer) */
 const wrapPdf = (s: string, width: number, size: number, maxLines = 4): string[] => {
   const max = Math.max(1, Math.floor(width / (size * 0.5)));
-  if (s.length <= max) return [s];
+  if (s.length <= max && !s.includes("\n")) return [s];
   const lines: string[] = [];
-  let cur = "";
-  for (const w of s.split(" ")) {
-    if (!cur) cur = w;
-    else if (cur.length + 1 + w.length <= max) cur += ` ${w}`;
-    else { lines.push(cur); cur = w; }
+  // a line break inside a cell (for example one note after another) is kept; each part is then wrapped to the column width
+  for (const part of s.split("\n")) {
+    let cur = "";
+    for (const w of part.split(" ")) {
+      if (!cur) cur = w;
+      else if (cur.length + 1 + w.length <= max) cur += ` ${w}`;
+      else { lines.push(cur); cur = w; }
+    }
+    lines.push(cur);
   }
-  if (cur) lines.push(cur);
   const cut = lines.slice(0, maxLines).map((l) => fitPdf(l, width, size));
   if (lines.length > maxLines) cut[maxLines - 1] = fitPdf(`${lines[maxLines - 1]}...`.slice(0, max), width, size);
   return cut;
@@ -107,7 +110,8 @@ export function downloadPdf(r: PdfTable, rows: string[][], meta: string[], extra
   if (!rows.length) txt("F1", 10, M, y, "Nothing to report for this filter.", "0.45 0.45 0.45");
   // a long cell wraps onto more lines, and the row grows to fit it
   const drawRow = (row: string[]) => {
-    const cells = row.map((c, i) => wrapPdf(String(c), colWs[i] - 8, BODY));
+    // a cell with line breaks (such as the notes) or a long text may use more lines before it is cut
+    const cells = row.map((c, i) => wrapPdf(String(c), colWs[i] - 8, BODY, String(c).includes("\n") || String(c).length > 100 ? 16 : 4));
     const lineH = BODY + 2;
     const extraH = (Math.max(...cells.map((l) => l.length)) - 1) * lineH;
     if (y - extraH < M + 16) nextPage();

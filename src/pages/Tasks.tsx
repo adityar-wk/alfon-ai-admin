@@ -30,7 +30,7 @@ import {
 import { Topbar } from "../components/Topbar";
 import { GuestChat, type ChatMsg, type ChatMode } from "../components/GuestChat";
 import { Card, Button, Field, Input, Select, Textarea, RoomNo, StatCard } from "../components/ui";
-import { TASKS, TASK_DEPTS, HELP_REQUESTS, AI_DRAFTS, logAudit, pendingHelpFor, resolveHelp, shortName, type Task, type Priority } from "../data/tasks";
+import { TASKS, TASK_DEPTS, HELP_REQUESTS, AI_DRAFTS, logAudit, pendingHelpFor, resolveHelp, shortName, taskDescription, noteStamp, type Task, type Priority } from "../data/tasks";
 import { GUESTS } from "../data/guests";
 import { taskStatus, STATUS_PILL, statusPillClass, COMPLAINT_PILL, slaSecs, formatClock, useClock, slaColor, slaTotalSecs, SLA_TARGET, type TaskStatusLabel } from "../data/attention";
 import { AMOUNT_ERROR, OTHER, compOptions, compValue, money, parseAmount, useCompensationSettings } from "../data/compensation";
@@ -878,8 +878,7 @@ function ManagerTaskWindow({
     const m = n.author.match(/^(.*?)\s*\((.+)\)$/);
     return m ? { ...n, author: m[1], role: m[2] } : { ...n, role: roleOf(n.author) };
   });
-  const description =
-    task.details ?? task.summary ?? `${task.guest} (Room ${task.room}) asked for “${task.title.toLowerCase()}” via ${task.source.toLowerCase()}.`;
+  const description = taskDescription(task);
   const initials = (n: string) => n.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
   const smallBtn = (p: Exclude<Panel, null>, label: string) => (
@@ -1103,7 +1102,7 @@ function ManagerTaskWindow({
           {panel === "note" && (
             <PanelBox title="Add note" ok="Save note" disabled={!text.trim()} onCancel={() => setPanel(null)}
               onOk={() => {
-                onApply({ notes: [{ author: me, text: text.trim(), time: "Just now" }, ...(task.notes ?? [])] }, "Note added", text.trim(), "Note added");
+                onApply({ notes: [{ author: me, text: text.trim(), time: "Just now", at: noteStamp() }, ...(task.notes ?? [])] }, "Note added", text.trim(), "Note added");
                 setPanel(null);
               }}>
               <Textarea rows={2} autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Visible to managers only…" />

@@ -35,7 +35,7 @@ import { GUEST_SATISFACTION_COLS, GUEST_SATISFACTION_WIDTHS, guestSatisfactionDa
 import { useCompensationSettings } from "../data/compensation";
 import { COMPENSATION_REPORT_WIDTHS, compensationReportCols, compensationReportData } from "../data/compensationReport";
 import { TASK_REPORT_COLS, TASK_REPORT_WIDTHS, taskReportData } from "../data/taskReport";
-import { COMPLAINT_REPORT_COLS, COMPLAINT_REPORT_WIDTHS, complaintReportData } from "../data/complaintReport";
+import { COMPLAINT_REPORT_COLS, COMPLAINT_REPORT_MULTILINE, COMPLAINT_REPORT_WIDTHS, complaintReportData } from "../data/complaintReport";
 import { appNow } from "../appToday";
 
 type Action = "view" | "generate" | "download";
@@ -61,6 +61,8 @@ type Report = {
   wrap?: boolean;
   /** keep every cell on one line so a wide table stays tidy */
   nowrap?: boolean;
+  /** columns that hold several lines in one cell (kept as written); they wrap inside a set width and the rest of the row lines up to the top */
+  multiline?: string[];
   /** show only this many rows on screen; PDF and CSV always hold the complete list */
   preview?: number;
   /** relative column widths for the PDF */
@@ -100,8 +102,8 @@ const REPORTS: Report[] = [
   },
   {
     key: "complaint", title: "Complaint Report", icon: AlertTriangle, action: "generate",
-    desc: "Every guest complaint with who logged and completed it, when it was completed, and any compensation given.",
-    cols: COMPLAINT_REPORT_COLS, widths: COMPLAINT_REPORT_WIDTHS, nowrap: true, preview: PREVIEW_ROWS,
+    desc: "Every guest complaint with its detail, the notes logged on it, who completed it, when, and any compensation given.",
+    cols: COMPLAINT_REPORT_COLS, widths: COMPLAINT_REPORT_WIDTHS, nowrap: true, multiline: COMPLAINT_REPORT_MULTILINE, preview: PREVIEW_ROWS,
     rows: [], // one row per complaint, built when the report opens
   },
   {
@@ -442,7 +444,7 @@ function ReportTable({ r, totalRow }: { r: Report; totalRow?: boolean }) {
           {r.rows.map((row, i) => (
             <tr key={i} className={`border-b border-line/50 last:border-0 ${totalRow && i === r.rows.length - 1 ? "bg-subtle/60 font-semibold" : ""}`}>
               {row.map((c, j) => (
-                <td key={j} className={`${dense ? "py-3 pl-4 pr-2" : "py-3.5 pl-6 pr-3"} ${r.nowrap || r.cols[j] === "Department" || r.cols[j] === "Reservation" || (r.cols.length >= 7 && !r.wrap) ? "whitespace-nowrap" : r.wrap && ["Amount", "Status", "Date", "Time", "Room No", "SLA Status", "Completion Time", "Arrival", "Room", "Nights", "Generated At", "Marked By"].includes(r.cols[j]) ? "whitespace-nowrap" : ""}`}>
+                <td key={j} className={`${dense ? "py-3 pl-4 pr-2" : "py-3.5 pl-6 pr-3"} ${r.multiline ? "align-top" : ""} ${r.multiline?.includes(r.cols[j]) ? "min-w-[300px] whitespace-pre-line" : r.nowrap || r.cols[j] === "Department" || r.cols[j] === "Reservation" || (r.cols.length >= 7 && !r.wrap) ? "whitespace-nowrap" : r.wrap && ["Amount", "Status", "Date", "Time", "Room No", "SLA Status", "Completion Time", "Arrival", "Room", "Nights", "Generated At", "Marked By"].includes(r.cols[j]) ? "whitespace-nowrap" : ""}`}>
                   {r.cols[j] === "Status" ? (
                     <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium ${STATUS_PILL[c.toLowerCase()] ?? "bg-amber-50 text-amber-700"}`}>{c}</span>
                   ) : r.cols[j] === "SLA Status" && SLA_PILL[c] ? (

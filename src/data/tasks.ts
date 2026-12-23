@@ -1,5 +1,8 @@
 export type Priority = "Critical" | "High" | "Medium" | "Low";
-import { appNow } from "../appToday";
+import { appNow, dayLabel } from "../appToday";
+
+/** "Dec 23, 9:50 AM": a day counted back from today plus a clock time, for sample notes */
+const stamp = (daysAgo: number, time: string) => `${dayLabel(-daysAgo)}, ${time}`;
 export type SlaKind = "overdue" | "due" | "left" | "met";
 export type Status = "Escalated" | "In Progress" | "Yet to Assign" | "Completed" | "Void";
 
@@ -21,7 +24,7 @@ export type Task = {
   escalation?: string;
   summary?: string;
   /** management-level notes (Mid Manager) */
-  notes?: { author: string; text: string; time: string }[];
+  notes?: { author: string; text: string; time: string; /** full date and time the note was logged, e.g. "Dec 23, 9:50 AM" */ at?: string }[];
   /** extra staff added to help */
   support?: string[];
   escalatedTo?: string;
@@ -44,6 +47,11 @@ const SEED: Task[] = [
     tag: "Complaint", vip: true,
     escalation: "No AC for over 30 minutes; guest asked for immediate help.",
     summary: "Air conditioning in Room 2205 stopped around 2:15 PM. The room is very warm, especially uncomfortable for their child. Guest followed up once and has been waiting 25+ minutes.",
+    // notes are kept newest first, like notes added in the app
+    notes: [
+      { author: "Sophia Carter (General Manager)", text: "Offered the guest a move to a suite if the AC is not fixed in 30 minutes.", time: "", at: stamp(0, "10:05 AM") },
+      { author: "Sophia Carter (General Manager)", text: "Escalated to me. Engineering is on the way with a spare unit.", time: "", at: stamp(0, "9:50 AM") },
+    ],
   }),
   T(2, "Airport Pickup", "Emma Davis", "1608", "Concierge", "John S.", "High", { kind: "due", text: "Due in 4 min" }, "In Progress", "Guest Chat", { vip: true }),
   T(3, "Late Checkout Request", "Olivia Brown", "1203", "Front Desk", "Sarah K.", "Medium", { kind: "left", text: "22 min left" }, "Yet to Assign", "Guest Chat"),
@@ -66,6 +74,11 @@ const SEED: Task[] = [
   T(20, "Stained Bedding Complaint", "Michael Johnson", "1103", "Housekeeping", "Sarah A.", "High", { kind: "overdue", text: "Overdue 14 min" }, "Escalated", "Guest Chat", {
     tag: "Complaint", vip: true,
     escalation: "Guest reported stained linen; the supervisor could not resolve it within the SLA window.",
+    summary: "Guest found stains on the bedding in Room 1103 and asked for it to be changed right away.",
+    notes: [
+      { author: "Daniel Reyes (Housekeeping Manager)", text: "Bedding changed. Sent a fruit platter as an apology.", time: "", at: stamp(0, "10:15 AM") },
+      { author: "Daniel Reyes (Housekeeping Manager)", text: "Sent Sarah A. with fresh linen. Guest is waiting in the room.", time: "", at: stamp(0, "9:40 AM") },
+    ],
     compensation: [{ type: "Fruit Platter", amount: 10, currency: "USD", reason: "Apology for the stained linen", approvedBy: "Daniel Reyes (Housekeeping Manager)", time: "10:12 AM" }],
   }),
   T(21, "Wi-Fi Not Connecting", "David Williams", "1008", "Engineering", "Raj P.", "Medium", { kind: "due", text: "Due in 8 min" }, "Yet to Assign", "Guest Chat"),
@@ -93,14 +106,26 @@ const SEED: Task[] = [
   T(39, "Pest Sighting Complaint", "Noah Martinez", "1802", "Housekeeping", "Sarah A.", "Critical", { kind: "overdue", text: "Overdue 9 min" }, "Escalated", "Guest Chat", {
     tag: "Complaint",
     escalation: "Guest reported insects in the bathroom; the room needs to be changed immediately.",
+    summary: "Guest saw insects in the bathroom of Room 1802 and wants to move to another room.",
+    notes: [
+      { author: "Sophia Carter (General Manager)", text: "Guest moved to a new room. Champagne approved.", time: "", at: stamp(0, "9:48 AM") },
+      { author: "Daniel Reyes (Housekeeping Manager)", text: "Pest control has been called. Looking for a free room on the same floor.", time: "", at: stamp(0, "9:25 AM") },
+    ],
     compensation: [{ type: "Champagne", amount: 50, currency: "USD", reason: "Room changed after the pest sighting", approvedBy: "Sophia Carter (General Manager)", time: "9:48 AM" }],
   }),
   T(40, "Missing Towels Complaint", "Ava Thompson", "2501", "Housekeeping", "Lisa M.", "High", { kind: "overdue", text: "Overdue 6 min" }, "Escalated", "Guest Chat", {
     tag: "Complaint",
     escalation: "Third request for towels; the guest is upset and asked for a manager.",
+    summary: "Guest in Room 2501 has asked three times for towels and is upset that none have arrived.",
+    notes: [
+      { author: "Daniel Reyes (Housekeeping Manager)", text: "Towels delivered. Called the guest to say sorry.", time: "", at: stamp(4, "9:00 PM") },
+      { author: "Daniel Reyes (Housekeeping Manager)", text: "Guest asked for a manager. Lisa M. is taking towels up now.", time: "", at: stamp(4, "8:40 PM") },
+    ],
   }),
   T(41, "Room Not Cleaned Complaint", "Robert Brown", "905", "Housekeeping", "Maria S.", "High", { kind: "due", text: "Due in 4 min" }, "In Progress", "Guest Chat", {
     tag: "Complaint",
+    summary: "Guest in Room 905 came back in the afternoon and the room had still not been cleaned.",
+    notes: [{ author: "Daniel Reyes (Housekeeping Manager)", text: "Maria S. is cleaning the room now. Guest was offered a cake.", time: "", at: stamp(0, "9:05 AM") }],
     compensation: [{ type: "Chocolate Cake", amount: 10, currency: "USD", reason: "Late cleaning apology", approvedBy: "Daniel Reyes (Housekeeping Manager)", time: "11:05 AM" }],
   }),
   T(42, "Stale Smell in Room", "Sophia Lee", "1904", "Housekeeping", "Lisa M.", "Medium", { kind: "due", text: "Due in 7 min" }, "Escalated", "Guest Chat", {
@@ -123,6 +148,16 @@ export const TASKS: Task[] = [...NORMALIZED];
 export const shortName = (full: string) => {
   const [first, ...rest] = full.split(" ");
   return rest.length ? `${first} ${rest[rest.length - 1][0]}.` : first;
+};
+
+/** the description the task view shows at the top of a task */
+export const taskDescription = (t: Task) =>
+  t.details ?? t.summary ?? `${t.guest} (Room ${t.room}) asked for “${t.title.toLowerCase()}” via ${t.source.toLowerCase()}.`;
+
+/** "Dec 23, 9:50 AM" for the current moment in the app */
+export const noteStamp = () => {
+  const now = appNow();
+  return now.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + ", " + now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 };
 
 export function assignTask(id: number, owner: string) {
