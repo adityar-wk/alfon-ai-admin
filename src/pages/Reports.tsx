@@ -424,7 +424,12 @@ const SLA_PILL: Record<string, string> = {
   "SLA Breached": "bg-red-50 text-red-600",
 };
 
+/** short columns that never wrap in a report that fits the screen */
+const FIT_NOWRAP = ["Date", "Time", "Room No", "Amount"];
+
 function ReportTable({ r, totalRow }: { r: Report; totalRow?: boolean }) {
+  // a report with multi-line columns fits the screen: only short columns stay on one line, the others wrap (the wrapper still scrolls on a tablet or phone)
+  const fit = !!r.multiline;
   const dense = r.cols.length >= 10 || !!r.nowrap; // wide tables: smaller text and tighter spacing so the table stays tidy
   // the wrapper below scrolls sideways when the screen is narrower than the table (tablet, mobile)
   return (
@@ -433,7 +438,7 @@ function ReportTable({ r, totalRow }: { r: Report; totalRow?: boolean }) {
         <thead>
           <tr className={`bg-[#F4F4F5] uppercase tracking-wide text-[#6B7280] ${dense ? "text-[11px]" : "text-[12px]"}`}>
             {r.cols.map((c) => (
-              <th key={c} className={`align-top font-medium ${dense ? "whitespace-nowrap py-3 pl-4 pr-2" : "py-3.5 pl-6"}`}>
+              <th key={c} className={`align-top font-medium ${fit ? "py-3 pl-3 pr-1.5" : dense ? "whitespace-nowrap py-3 pl-4 pr-2" : "py-3.5 pl-6"}`}>
                 {c}
                 {r.notes?.[c] && <span className="mt-0.5 block text-[10px] font-normal normal-case tracking-normal text-ink-tertiary">{r.notes[c]}</span>}
               </th>
@@ -444,7 +449,7 @@ function ReportTable({ r, totalRow }: { r: Report; totalRow?: boolean }) {
           {r.rows.map((row, i) => (
             <tr key={i} className={`border-b border-line/50 last:border-0 ${totalRow && i === r.rows.length - 1 ? "bg-subtle/60 font-semibold" : ""}`}>
               {row.map((c, j) => (
-                <td key={j} className={`${dense ? "py-3 pl-4 pr-2" : "py-3.5 pl-6 pr-3"} ${r.multiline ? "align-top" : ""} ${r.multiline?.includes(r.cols[j]) ? "min-w-[300px] whitespace-pre-line" : r.nowrap || r.cols[j] === "Department" || r.cols[j] === "Reservation" || (r.cols.length >= 7 && !r.wrap) ? "whitespace-nowrap" : r.wrap && ["Amount", "Status", "Date", "Time", "Room No", "SLA Status", "Completion Time", "Arrival", "Room", "Nights", "Generated At", "Marked By"].includes(r.cols[j]) ? "whitespace-nowrap" : ""}`}>
+                <td key={j} className={`${fit ? "py-3 pl-3 pr-1.5 align-top" : dense ? "py-3 pl-4 pr-2" : "py-3.5 pl-6 pr-3"} ${fit ? (r.multiline!.includes(r.cols[j]) ? "min-w-[200px] whitespace-pre-line" : FIT_NOWRAP.includes(r.cols[j]) ? "whitespace-nowrap" : "") : r.nowrap || r.cols[j] === "Department" || r.cols[j] === "Reservation" || (r.cols.length >= 7 && !r.wrap) ? "whitespace-nowrap" : r.wrap && ["Amount", "Status", "Date", "Time", "Room No", "SLA Status", "Completion Time", "Arrival", "Room", "Nights", "Generated At", "Marked By"].includes(r.cols[j]) ? "whitespace-nowrap" : ""}`}>
                   {r.cols[j] === "Status" ? (
                     <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium ${STATUS_PILL[c.toLowerCase()] ?? "bg-amber-50 text-amber-700"}`}>{c}</span>
                   ) : r.cols[j] === "SLA Status" && SLA_PILL[c] ? (
