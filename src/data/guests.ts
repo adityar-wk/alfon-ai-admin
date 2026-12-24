@@ -21,6 +21,8 @@ export type Guest = {
   title?: string;
   email?: string;
   gender?: string;
+  /** profile photo as a data URL, set from Edit guest profile; the initials show when there is none */
+  photo?: string;
   /** the records below hold "Dec 23"; guests added from the form carry their own year and times */
   year?: number;
   checkInTime?: string;

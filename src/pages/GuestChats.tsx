@@ -7,6 +7,7 @@ import {
 import { Topbar } from "../components/Topbar";
 import { GuestChat, msgPreview, type ChatMsg, type ChatMode } from "../components/GuestChat";
 import { Flag } from "../components/Flag";
+import { GuestAvatar } from "../components/GuestPhoto";
 import { SIDE_PANEL, SIDE_ROW, sideRowTone, SideSearch } from "../components/SidePanel";
 import { NewChatFlow } from "../components/NewChatFlow";
 import { phoneOf, type ChatGuest, type NewChatResult } from "../data/newChat";
@@ -154,7 +155,7 @@ export default function GuestChats() {
               <div className="min-h-0 flex-1 space-y-3 overflow-y-auto py-4">
                 {list.map((g) => (
                   <button key={g.id} onClick={() => setSelectedId(g.id)} title={g.room ? `${g.name} · Room ${g.room}` : g.name} aria-label={g.name} className="flex w-full justify-center">
-                    <span className={`flex h-11 w-11 items-center justify-center rounded-full font-display text-[13px] font-semibold ${g.tint} ${g.id === guest.id ? "ring-2 ring-ink/20 ring-offset-2" : ""}`}>{g.initials}</span>
+                    <GuestAvatar g={g} tinted className={`h-11 w-11 text-[13px] ${g.id === guest.id ? "ring-2 ring-ink/20 ring-offset-2" : ""}`} />
                   </button>
                 ))}
               </div>
@@ -198,7 +199,7 @@ export default function GuestChats() {
                       className={`${SIDE_ROW} w-full items-start gap-3 text-left ${sideRowTone(g.id === guest.id)}`}
                     >
                       <span className="relative block shrink-0">
-                        <span className={`flex h-9 w-9 items-center justify-center rounded-full font-display text-[12px] font-semibold ${g.tint}`}>{g.initials}</span>
+                        <GuestAvatar g={g} tinted className="h-9 w-9 text-[12px]" />
                         {hasComplaint(g.name) && (
                           <span className="absolute -bottom-1 -right-1 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-white">
                             <AlertCircle aria-label="Complaint" className="h-4 w-4 text-red-500" />
@@ -230,7 +231,7 @@ export default function GuestChats() {
         {/* ---------------- chat ---------------- */}
         <div className={`flex min-w-0 flex-1 flex-col overflow-hidden ${CARD}`}>
           <div className="flex items-center gap-3 border-b border-line/60 p-4">
-            <span className={`flex h-10 w-10 items-center justify-center rounded-full font-display text-[13px] font-semibold ${guest.tint}`}>{guest.initials}</span>
+            <GuestAvatar g={guest} tinted className="h-10 w-10 text-[13px]" />
             <div className="min-w-0 flex-1">
               <div className="font-display text-[16px] font-semibold leading-tight text-ink">{guest.name}</div>
               <div className="mt-0.5 text-[12px] text-ink-secondary">
@@ -266,7 +267,7 @@ export default function GuestChats() {
             <Link to={`/guests/${guest.id}`} className="text-[13px] font-medium text-brand">View Profile</Link>
           </div>
           <div className="mt-5 flex flex-col items-center text-center">
-            <span className={`flex h-12 w-12 items-center justify-center rounded-full font-display text-[16px] font-semibold ${guest.tint}`}>{guest.initials}</span>
+            <GuestAvatar g={guest} tinted className="h-12 w-12 text-[16px]" />
             <div className="mt-3 text-[16px] font-bold text-ink">{guest.name}</div>
           </div>
           <div className="mt-6 space-y-3.5 text-[14px] text-ink">

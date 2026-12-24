@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { Search, User, Lightbulb, ClipboardList, BedDouble, UtensilsCrossed, Target, MessageCircle, AlarmClock, Thermometer, Wine, Newspaper, Calendar, Hourglass, History, Check, Pencil, Plus } from "lucide-react";
 import { Topbar } from "../components/Topbar";
 import { Card, Badge, Modal, Button, Field, Input, Select, RoomNo } from "../components/ui";
+import { GuestAvatar, ProfilePhotoField } from "../components/GuestPhoto";
 import { SIDE_PANEL, SIDE_ROW, sideRowTone, SideSearch, SideFilterButton } from "../components/SidePanel";
 import { GUESTS, type Guest } from "../data/guests";
 import { type ChatMsg } from "../components/GuestChat";
@@ -299,7 +300,7 @@ function GuestList({ activeId }: { activeId: number }) {
               to={`/guests/${g.id}`}
               className={`${SIDE_ROW} items-center gap-3 ${sideRowTone(on)}`}
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-subtle font-display text-[12px] font-semibold text-ink">{g.initials}</span>
+              <GuestAvatar g={g} className="h-9 w-9 bg-subtle text-[12px] text-ink" />
               <span className="min-w-0 flex-1 leading-tight">
                 <span className="block truncate font-display text-[14px] font-semibold text-ink">{g.name}</span>
                 <span className="block truncate text-[12px] text-ink-secondary">{g.room && `${g.room} · `}{STATUS_LABEL[g.status]}</span>
@@ -494,7 +495,7 @@ export default function GuestProfile() {
           <div className="space-y-4">
             <Card className="p-6">
               <div className="flex flex-wrap items-start gap-5">
-                <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-subtle font-display text-[28px] font-bold text-ink">{guest.initials}</span>
+                <GuestAvatar g={guest} className="h-20 w-20 bg-subtle text-[28px] !font-bold text-ink" />
                 <div className="min-w-[220px] flex-1">
                   <div className="mb-1 flex justify-end gap-2">
                     <button onClick={() => setEditOpen(true)} className="flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-[14px] font-medium text-ink hover:bg-subtle">
@@ -672,7 +673,14 @@ export default function GuestProfile() {
         <EditGuestModal
           guest={guest}
           onClose={() => setEditOpen(false)}
-          onSave={(patch) => { Object.assign(guest, patch); setEditOpen(false); refresh((n) => n + 1); }}
+          onSave={(patch) => {
+            // one person, one photo: every stay that shares this contact gets the same picture
+            const sameGuest = GUESTS.filter((g) => g.contact === guest.contact);
+            Object.assign(guest, patch);
+            sameGuest.forEach((g) => { g.photo = patch.photo; });
+            setEditOpen(false);
+            refresh((n) => n + 1);
+          }}
         />
       )}
     </>
@@ -684,6 +692,7 @@ function EditGuestModal({ guest, onClose, onSave }: { guest: Guest; onClose: () 
     name: guest.name, contact: guest.contact, country: guest.country, type: guest.type,
     room: guest.room, roomType: guest.roomType, from: guest.from, to: guest.to, nights: String(guest.nights),
   });
+  const [photo, setPhoto] = useState<string | undefined>(guest.photo);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((x) => ({ ...x, [k]: e.target.value }));
   const valid = f.name.trim();
   const save = () => {
@@ -699,6 +708,7 @@ function EditGuestModal({ guest, onClose, onSave }: { guest: Guest; onClose: () 
       from: f.from.trim(),
       to: f.to.trim(),
       nights: Math.max(1, parseInt(f.nights, 10) || guest.nights),
+      photo,
     });
   };
   return (
@@ -713,6 +723,13 @@ function EditGuestModal({ guest, onClose, onSave }: { guest: Guest; onClose: () 
       }
     >
       <div className="grid grid-cols-2 gap-4">
+        <div className="col-span-2">
+          <ProfilePhotoField
+            value={photo}
+            initials={f.name.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
+            onChange={setPhoto}
+          />
+        </div>
         <div className="col-span-2"><Field label="Full name" required><Input value={f.name} onChange={set("name")} /></Field></div>
         <Field label="Phone or email"><Input value={f.contact} onChange={set("contact")} /></Field>
         <Field label="Country">

@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { Topbar } from "../components/Topbar";
 import { Card } from "../components/ui";
+import { GuestAvatar } from "../components/GuestPhoto";
 import { TASKS, type Task } from "../data/tasks";
 import { GUESTS } from "../data/guests";
 import { seedChat } from "./GuestProfile";
@@ -128,7 +129,7 @@ function HotelSetupCard() {
 
 const CHAT_PREVIEW = GUESTS.filter((g) => g.status !== "Arriving").slice(0, 3).map((g) => {
   const last = seedChat(g).at(-1);
-  return { id: g.id, name: g.name, initials: g.initials, preview: last?.text ?? "No messages yet", time: last?.time ?? "" };
+  return { id: g.id, name: g.name, initials: g.initials, guest: g, preview: last?.text ?? "No messages yet", time: last?.time ?? "" };
 });
 
 const TREND = [74, 75, 76, 75, 74, 76, 77, 78, 77, 78, 79, 80, 81, 80];
@@ -493,7 +494,7 @@ export default function Home() {
               <div className="space-y-1">
                 {CHAT_PREVIEW.map((c) => (
                   <Link key={c.id} to={`/guest-chats?guest=${c.id}`} className="flex items-center gap-3 rounded-lg p-2 hover:bg-subtle/70">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-tint font-display text-[11px] font-semibold text-brand">{c.initials}</span>
+                    <GuestAvatar g={c.guest} className="h-8 w-8 bg-brand-tint text-[11px] text-brand" />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center justify-between gap-3">
                         <span className="truncate text-[14px] font-semibold text-ink">{c.name}</span>
