@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { Camera, Trash2 } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Camera, Minus, Plus, Trash2, X } from "lucide-react";
 import { Button } from "./ui";
 
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -14,16 +14,22 @@ export function GuestAvatar({ g, className = "", tinted = false }: { g: { initia
   );
 }
 
-const VIEW = 280; // crop window, px
+const ZOOM_MAX = 4;
+const MAX_W = 576; // crop window, px (a 16:10 box)
 const OUT = 512; // saved photo, px
 
-/** Step 2 of the photo flow: move and zoom the picture inside a round window, then save the square. */
+/** Step 2 of the photo flow: place the face inside the round window, zoom to fit, press Done. The square under the circle is saved. */
 function CropModal({ file, onCancel, onDone }: { file: File; onCancel: () => void; onDone: (dataUrl: string) => void }) {
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   const [failed, setFailed] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [pos, setPos] = useState({ x: 0, y: 0 });
+  const [W, setW] = useState(MAX_W);
+  const wrap = useRef<HTMLDivElement>(null);
   const drag = useRef<{ px: number; py: number; ox: number; oy: number } | null>(null);
+
+  const H = Math.round(W * 0.625);
+  const D = Math.round(H * 0.73); // the circle
 
   useEffect(() => {
     let stale = false; // a cleaned-up run must not report a late load or error
@@ -35,31 +41,40 @@ function CropModal({ file, onCancel, onDone }: { file: File; onCancel: () => voi
     return () => { stale = true; URL.revokeObjectURL(url); };
   }, [file]);
 
-  const base = img ? VIEW / Math.min(img.naturalWidth, img.naturalHeight) : 1; // the shorter side just fills the window
+  // on a narrow screen the window shrinks to fit
+  useLayoutEffect(() => {
+    const w = wrap.current?.clientWidth;
+    if (w) setW(Math.min(MAX_W, w));
+  }, []);
+
+  const base = img ? D / Math.min(img.naturalWidth, img.naturalHeight) : 1; // fully zoomed out: the shorter side just fills the circle
   const scale = base * zoom;
+  // the picture may sit anywhere as long as it still covers the circle
   const clamp = (x: number, y: number, s: number) =>
     img
       ? {
-          x: Math.min(0, Math.max(VIEW - img.naturalWidth * s, x)),
-          y: Math.min(0, Math.max(VIEW - img.naturalHeight * s, y)),
+          x: Math.min(W / 2 - D / 2, Math.max(W / 2 + D / 2 - img.naturalWidth * s, x)),
+          y: Math.min(H / 2 - D / 2, Math.max(H / 2 + D / 2 - img.naturalHeight * s, y)),
         }
       : { x, y };
 
   // centre the picture when it first loads
   useEffect(() => {
     if (!img) return;
-    const s = VIEW / Math.min(img.naturalWidth, img.naturalHeight);
-    setPos(clamp((VIEW - img.naturalWidth * s) / 2, (VIEW - img.naturalHeight * s) / 2, s));
+    const s = D / Math.min(img.naturalWidth, img.naturalHeight);
+    setZoom(1);
+    setPos({ x: (W - img.naturalWidth * s) / 2, y: (H - img.naturalHeight * s) / 2 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [img]);
+  }, [img, W]);
 
   const changeZoom = (z: number) => {
     if (!img) return;
-    const s2 = base * z;
-    const cx = (VIEW / 2 - pos.x) / scale; // keep the middle of the window where it is
-    const cy = (VIEW / 2 - pos.y) / scale;
-    setZoom(z);
-    setPos(clamp(VIEW / 2 - cx * s2, VIEW / 2 - cy * s2, s2));
+    const zz = Math.min(ZOOM_MAX, Math.max(1, z));
+    const s2 = base * zz;
+    const cx = (W / 2 - pos.x) / scale; // keep the middle of the window where it is
+    const cy = (H / 2 - pos.y) / scale;
+    setZoom(zz);
+    setPos(clamp(W / 2 - cx * s2, H / 2 - cy * s2, s2));
   };
 
   const save = () => {
@@ -71,61 +86,79 @@ function CropModal({ file, onCancel, onDone }: { file: File; onCancel: () => voi
     if (!ctx) return;
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, OUT, OUT);
-    ctx.drawImage(img, -pos.x / scale, -pos.y / scale, VIEW / scale, VIEW / scale, 0, 0, OUT, OUT);
+    ctx.drawImage(img, (W / 2 - D / 2 - pos.x) / scale, (H / 2 - D / 2 - pos.y) / scale, D / scale, D / scale, 0, 0, OUT, OUT);
     onDone(c.toDataURL("image/jpeg", 0.88));
   };
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-      <button aria-label="Close" onClick={onCancel} className="absolute inset-0 bg-ink/50" />
-      <div className="relative w-full max-w-sm rounded-card bg-white p-5 shadow-xl">
-        <h3 className="text-[15px] font-semibold text-ink">Crop photo</h3>
-        <p className="mb-4 mt-1 text-[13px] text-ink-secondary">Drag to move the photo. Use the slider to zoom.</p>
-        {failed ? (
-          <p className="rounded-lg bg-red-50 px-3 py-6 text-center text-[13px] text-red-600">This file could not be opened as a photo. Try another one.</p>
-        ) : (
-          <>
-            <div
-              className="relative mx-auto touch-none select-none overflow-hidden rounded-lg bg-subtle"
-              style={{ width: VIEW, height: VIEW, cursor: drag.current ? "grabbing" : "grab" }}
-              onPointerDown={(e) => { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); drag.current = { px: e.clientX, py: e.clientY, ox: pos.x, oy: pos.y }; }}
-              onPointerMove={(e) => { const d = drag.current; if (d) setPos(clamp(d.ox + e.clientX - d.px, d.oy + e.clientY - d.py, scale)); }}
-              onPointerUp={() => { drag.current = null; }}
-              onPointerCancel={() => { drag.current = null; }}
-            >
-              {img && (
-                <img
-                  src={img.src}
-                  alt=""
-                  draggable={false}
-                  className="pointer-events-none absolute max-w-none"
-                  style={{ left: pos.x, top: pos.y, width: img.naturalWidth * scale, height: img.naturalHeight * scale }}
+      <button aria-label="Close" onClick={onCancel} className="absolute inset-0 bg-ink/30 backdrop-blur-sm" />
+      <div className="relative w-full max-w-[632px] rounded-2xl border border-line bg-white p-2 shadow-xl">
+        <div className="px-5 pb-5 pt-4">
+          <button onClick={onCancel} aria-label="Close" className="absolute right-5 top-5 rounded-md p-1 text-ink hover:bg-subtle">
+            <X className="h-4 w-4" />
+          </button>
+          <h3 className="text-[18px] font-semibold text-ink">Crop Photo</h3>
+          <p className="mb-5 mt-1.5 text-[14px] text-ink-secondary">Drag the photo to place the face in the circle, then zoom to fit.</p>
+          {failed ? (
+            <p className="rounded-lg bg-red-50 px-3 py-10 text-center text-[13px] text-red-600">This file could not be opened as a photo. Try another one.</p>
+          ) : (
+            <>
+              <div
+                ref={wrap}
+                className="relative w-full touch-none select-none overflow-hidden rounded-md bg-[#111]"
+                style={{ height: H, cursor: "grab" }}
+                onPointerDown={(e) => { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); drag.current = { px: e.clientX, py: e.clientY, ox: pos.x, oy: pos.y }; }}
+                onPointerMove={(e) => { const d = drag.current; if (d) setPos(clamp(d.ox + e.clientX - d.px, d.oy + e.clientY - d.py, scale)); }}
+                onPointerUp={() => { drag.current = null; }}
+                onPointerCancel={() => { drag.current = null; }}
+              >
+                {img && (
+                  <img
+                    src={img.src}
+                    alt=""
+                    draggable={false}
+                    className="pointer-events-none absolute max-w-none"
+                    style={{ left: pos.x, top: pos.y, width: img.naturalWidth * scale, height: img.naturalHeight * scale }}
+                  />
+                )}
+                {/* round window: what sits inside the circle is what the avatar shows */}
+                <span
+                  className="pointer-events-none absolute rounded-full"
+                  style={{ width: D, height: D, left: (W - D) / 2, top: (H - D) / 2, boxShadow: "0 0 0 999px rgba(0,0,0,0.5)" }}
                 />
-              )}
-              {/* round window: what sits inside the circle is what the avatar shows */}
-              <span className="pointer-events-none absolute inset-0 rounded-full" style={{ boxShadow: "0 0 0 400px rgba(17,17,17,0.45)" }} />
-            </div>
-            <input
-              type="range"
-              min={1}
-              max={3}
-              step={0.01}
-              value={zoom}
-              onChange={(e) => changeZoom(Number(e.target.value))}
-              aria-label="Zoom"
-              disabled={!img}
-              className="mt-4 w-full accent-brand"
-            />
-          </>
-        )}
-        <div className="mt-4 flex justify-end gap-2">
-          <Button variant="outline" onClick={onCancel}>Cancel</Button>
-          <Button disabled={!img || failed} onClick={save} className="disabled:opacity-40">Save photo</Button>
+              </div>
+              <div className="mt-4 flex items-center gap-3 text-ink-secondary">
+                <button type="button" aria-label="Zoom out" disabled={!img} onClick={() => changeZoom(zoom - 0.25)} className="rounded p-1 hover:text-ink disabled:opacity-40">
+                  <Minus className="h-4 w-4" />
+                </button>
+                <input
+                  type="range"
+                  min={1}
+                  max={ZOOM_MAX}
+                  step={0.01}
+                  value={zoom}
+                  onChange={(e) => changeZoom(Number(e.target.value))}
+                  aria-label="Zoom"
+                  disabled={!img}
+                  className="h-1 flex-1 cursor-pointer accent-ink"
+                />
+                <button type="button" aria-label="Zoom in" disabled={!img} onClick={() => changeZoom(zoom + 0.25)} className="rounded p-1 hover:text-ink disabled:opacity-40">
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+        <div className="flex justify-end gap-3 rounded-xl bg-subtle/70 px-5 py-4">
+          <Button variant="outline" onClick={onCancel} className="bg-white">Cancel</Button>
+          <Button tone="bg-ink" disabled={!img || failed} onClick={save} className="disabled:opacity-40">Done</Button>
         </div>
       </div>
     </div>
   );
 }
+
 
 /** "Profile Photo" row of the Edit guest form: preview, Change Photo, Remove. The picture is kept only when the form is saved. */
 export function ProfilePhotoField({ value, initials, onChange }: { value?: string; initials: string; onChange: (v: string | undefined) => void }) {
