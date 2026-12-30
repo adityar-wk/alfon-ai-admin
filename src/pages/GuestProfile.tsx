@@ -7,6 +7,7 @@ import { GuestAvatar, ProfilePhotoField } from "../components/GuestPhoto";
 import { SIDE_PANEL, SIDE_ROW, sideRowTone, SideSearch, SideFilterButton } from "../components/SidePanel";
 import { GUESTS, type Guest } from "../data/guests";
 import { type ChatMsg } from "../components/GuestChat";
+import { nativeChat } from "../data/nativeChats";
 import { DateChip, MarkLine, NeedPill, TickPill } from "../components/GuestIntel";
 import { STAY_YEAR, dateLabel, setActionDone, setNeedStatus, useActionItems, useNeeds } from "../data/guestIntel";
 import { ActionItemsModal } from "../components/ActionItemsList";
@@ -325,6 +326,8 @@ export function seedChat(g: Guest): ChatMsg[] {
       { from: "ai", text: "Thank you, Ms. Rossi. I have noted that you land at 14:00 and that you are vegetarian.", time: "Dec 23, 8:15 AM" },
     ];
   if (g.status === "Arriving") return [];
+  const native = nativeChat(g.name);
+  if (native) return native;
   if (g.id === 2)
     return [
       { from: "guest", text: "Good evening! Is the cafe open for breakfast before our 7:00 AM transfer?", time: "10:08 PM" },

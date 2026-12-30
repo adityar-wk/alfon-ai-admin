@@ -4,6 +4,8 @@ import { Sparkles, Pencil, Plus, X, ChevronLeft, User, BedDouble, UtensilsCrosse
 import { Avatar, CARD_SHADOW, ICON_BTN, Sheet, SlaCountdown } from "./mobile";
 import { GUEST_PROFILES, PRE_ARRIVAL_GUESTS, CHECKED_OUT_GUESTS } from "./data";
 import { MESSAGE_TEMPLATES, fillTemplate } from "../data/templates";
+import type { Translation } from "../data/nativeChats";
+import { MessageTranslation } from "../components/MessageTranslation";
 
 export const DetailRow = ({ icon: Icon, label, children }: { icon: React.ComponentType<{ className?: string }>; label: string; children: React.ReactNode }) => (
   <div className="flex items-center gap-3 py-3.5">
@@ -289,7 +291,7 @@ export function MessageGuestButton({ onClick, raised }: { onClick: () => void; r
   );
 }
 
-export type ChatMsg = { from: "guest" | "ai" | "me"; text: string };
+export type ChatMsg = { from: "guest" | "ai" | "me"; text: string; /** set when the message is not in English */ translation?: Translation };
 
 /** AI-drafted reply the staff member can edit and approve before it goes to the guest. */
 export function AiDraftCard({ draft, onChange, onApprove }: { draft: string; onChange: (t: string) => void; onApprove: () => void }) {
@@ -370,7 +372,8 @@ export function GuestChatScreen({
         {thread.map((m, i) => {
           const mine = m.from !== "guest";
           return (
-            <div key={i} className={`flex items-end gap-2 ${mine ? "justify-end" : "justify-start"}`}>
+            <div key={i} className={`flex flex-col ${mine ? "items-end" : "items-start"}`}>
+            <div className={`flex w-full items-end gap-2 ${mine ? "justify-end" : "justify-start"}`}>
               {!mine && <Avatar name={name} size={28} tone="bg-[#6B7280] text-white" />}
               <div
                 className={`max-w-[78%] px-3.5 py-3 text-[14px] font-normal leading-[1.5] ${
@@ -386,13 +389,16 @@ export function GuestChatScreen({
                     <Sparkles className="h-2.5 w-2.5" /> Alfon AI
                   </div>
                 )}
-                {m.text}
+                {m.translation ? <span lang={m.translation.code}>{m.text}</span> : m.text}
               </div>
               {m.from === "me" && (
                 <span aria-label="You" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-tint text-brand">
                   <User className="h-3.5 w-3.5" />
                 </span>
               )}
+            </div>
+            {/* the left margin lines it up with the bubble, past the guest's avatar */}
+            {m.translation && <MessageTranslation guest={name} text={m.text} translation={m.translation} mine={mine} className={`max-w-[78%] ${mine ? "" : "ml-9"}`} />}
             </div>
           );
         })}

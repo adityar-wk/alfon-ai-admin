@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Send, Sparkles, Hand, FileText, Paperclip, Smile, CalendarDays, CheckCheck, Download, X } from "lucide-react";
 import { usePersona } from "../persona";
+import type { Translation } from "../data/nativeChats";
+import { MessageTranslation } from "./MessageTranslation";
 
 export type MessageTemplate = { label: string; text: string };
 
 export type ChatAttachment =
   | { kind: "image"; src: string; name: string }
   | { kind: "file"; name: string; size: string };
-export type ChatMsg = { from: "guest" | "ai" | "staff"; text: string; time: string; attachment?: ChatAttachment };
+export type ChatMsg = { from: "guest" | "ai" | "staff"; text: string; time: string; attachment?: ChatAttachment; /** set when the message is not in English */ translation?: Translation };
 
 /** one-line preview of a message for conversation lists */
 export const msgPreview = (m: ChatMsg) => m.text || (m.attachment?.kind === "image" ? "Photo" : m.attachment?.name ?? "");
@@ -118,12 +120,13 @@ export function GuestChat({
                     </button>
                   </div>
                 )}
-                {m.text}
+                {m.translation ? <span lang={m.translation.code}>{m.text}</span> : m.text}
                 <div className="mt-1.5 flex items-center justify-end gap-1 text-[10px] text-ink-tertiary">
                   {m.time}
                   {mine && <CheckCheck className="h-3.5 w-3.5 text-brand" />}
                 </div>
               </div>
+              {m.translation && <MessageTranslation guest={name} text={m.text} translation={m.translation} mine={mine} className="max-w-[75%]" />}
               {m.from === "ai" && (
                 <div className="mt-1.5 flex items-center gap-1 pr-1 text-[10px] text-ink-tertiary">
                   <Sparkles className="h-3 w-3 text-brand" /> Alfon AI

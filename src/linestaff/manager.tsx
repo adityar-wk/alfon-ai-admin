@@ -9,6 +9,7 @@ import {
 import { CLEANING_CHECKLIST, INSPECTION_CHECKLIST, TAG_TONE } from "../data/housekeepingChecklists";
 import { DEPARTMENTS } from "../data/departments";
 import { useClock, formatClock, leftFromNow, secsFromMinutes } from "../data/attention";
+import { nativeChat } from "../data/nativeChats";
 import { DetailRow, ProfileSection, GuestProfileScreen, GuestChatScreen, MessageGuestButton } from "./guestviews";
 import { pastel } from "../data/pastel";
 import { TEAM_PERF_COLS, teamPerfRows } from "../data/teamPerformance";
@@ -432,7 +433,7 @@ export function ManagerPrototype() {
   const newEntry = guestName && !guestEntry && !preGuest && !outGuest ? newGuests.find((g) => g.name === guestName) : undefined;
   const chatSeed = guestEntry?.convo ?? preGuest?.notes;
   const seedGuestChat = () => (chatSeed && chatSeed !== "—" ? [{ from: "guest" as const, text: chatSeed }, { from: "ai" as const, text: "Thanks for letting us know — I've flagged this to the team." }] : []);
-  const guestThread = guestName ? chat[guestName] ?? seedGuestChat() : [];
+  const guestThread = guestName ? chat[guestName] ?? nativeChat(guestName) ?? seedGuestChat() : [];
   const guestManual = guestName ? !!manual[guestName] : false;
   const completeTask = (task: MTask) => {
     patch(task.id, { status: "completed", escalated: false }, `${ME} marked complete`);
@@ -778,7 +779,7 @@ export function ManagerPrototype() {
             name={g.name}
             room={g.room}
             roomType={roomTypeOf(g.room)}
-            preview={g.convo !== "—" ? g.convo : "No messages yet"}
+            preview={nativeChat(g.name)?.at(-1)?.text ?? (g.convo !== "—" ? g.convo : "No messages yet")}
             tone={g.complaint ? "bg-red-50 text-red-600" : undefined}
             complaint={!!g.complaint}
             unread={sampleUnread(g.name)}

@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { Topbar } from "../components/Topbar";
 import { GuestChat, type ChatMsg, type ChatMode } from "../components/GuestChat";
+import { nativeChatForTask } from "../data/nativeChats";
 import { Card, Button, Field, Input, Select, Textarea, RoomNo, StatCard } from "../components/ui";
 import { TASKS, TASK_DEPTS, HELP_REQUESTS, AI_DRAFTS, logAudit, pendingHelpFor, resolveHelp, shortName, taskDescription, noteStamp, type Task, type Priority } from "../data/tasks";
 import { GUESTS } from "../data/guests";
@@ -536,6 +537,8 @@ export default function Tasks() {
 
 function seedThread(t: Task): ChatMsg[] {
   if (t.source !== "Guest Chat") return [];
+  const native = nativeChatForTask(t.guest, t.title);
+  if (native) return native;
   return [
     { from: "guest", text: `Hi, I need help with this: ${t.title.toLowerCase()}.`, time: "Earlier" },
     { from: "ai", text: `Sorry about that${t.tag === "Complaint" ? "" : " — happy to help"}. I've passed it to ${t.dept} and they're on it.`, time: "Earlier" },

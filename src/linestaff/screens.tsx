@@ -36,6 +36,7 @@ import {
   ManualTaskFields,
 } from "./mobile";
 import { money } from "../data/compensation";
+import { nativeChat } from "../data/nativeChats";
 import { GuestProfileScreen, GuestChatScreen, MessageGuestButton, type ChatMsg } from "./guestviews";
 import { ProfileScreen, NotificationSettingsScreen, SignedOutScreen } from "./profile";
 
@@ -301,6 +302,8 @@ export function LineStaffPrototype() {
   ];
   const threadOf = (name: string) => {
     if (chat[name]) return chat[name];
+    const native = nativeChat(name);
+    if (native) return native;
     const pre = preArrival(name);
     if (pre) return [{ from: "guest" as const, text: pre.notes }, { from: "ai" as const, text: "Thanks for letting us know — I've flagged this to the team." }];
     if (newGuests.some((g) => g.name === name) || checkedOut(name)) return [];
