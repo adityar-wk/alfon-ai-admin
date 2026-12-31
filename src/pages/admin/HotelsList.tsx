@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Building2, CheckCircle2, AlertTriangle, Activity, Search, Plus, MoreHorizontal, Check, X, Clock } from "lucide-react";
 import { Topbar } from "../../components/Topbar";
-import { Page, Card, Button, Select, StatCard } from "../../components/ui";
+import { Page, Card, Button, StatCard } from "../../components/ui";
+import { Dropdown } from "../../components/Dropdown";
 import { REGIONS, activationPending, allHotels, hasConnectionIssue, type Hotel, type ConnStatus } from "../../data/hotels";
 
 const TABS = ["All", "Active", "Inactive", "Onboarding", "Needs review", "Draft"] as const;
@@ -88,10 +89,10 @@ export default function HotelsList() {
               />
             </div>
             <div className="w-44 shrink-0 sm:ml-auto">
-              <Select value={region} onChange={(e) => setRegion(e.target.value)} aria-label="Region">
+              <Dropdown value={region} onChange={(e) => setRegion(e.target.value)} aria-label="Region">
                 <option value="all">All Regions</option>
                 {REGIONS.map((r) => <option key={r}>{r}</option>)}
-              </Select>
+              </Dropdown>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
